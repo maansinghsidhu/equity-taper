@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -318,18 +316,19 @@ private fun DrawScope.drawMilestones(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InspectedMonthStrip(
     row: AmortizationRow,
     currency: NumberFormat,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(10.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Column {
             Text(
@@ -343,7 +342,7 @@ private fun InspectedMonthStrip(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        Column(horizontalAlignment = Alignment.End) {
+        Column {
             Text(
                 text = "P: ${currency.format(row.principalPaidCents / 100.0)}  " +
                     "I: ${currency.format(row.interestPaidCents / 100.0)}",

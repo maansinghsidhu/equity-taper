@@ -38,14 +38,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.northfield.equitytaper.data.billing.AppTier
@@ -76,7 +80,8 @@ fun LoanPortfolioPane(
     val currency = remember {
         NumberFormat.getCurrencyInstance(Locale.US).apply { maximumFractionDigits = 0 }
     }
-    var pendingDeleteLoan by remember { mutableStateOf<MortgageInput?>(null) }
+    var pendingDeleteLoanId by rememberSaveable { mutableStateOf<String?>(null) }
+    val pendingDeleteLoan = loans.firstOrNull { it.id == pendingDeleteLoanId }
 
     Column(
         modifier = modifier
@@ -106,7 +111,7 @@ fun LoanPortfolioPane(
                 selected = loan.id == activeLoanId,
                 currency = currency,
                 onSelect = { onSelectLoan(loan.id) },
-                onRequestDelete = { pendingDeleteLoan = loan },
+                onRequestDelete = { pendingDeleteLoanId = loan.id },
             )
         }
     }
@@ -116,9 +121,9 @@ fun LoanPortfolioPane(
             loanName = loan.name,
             onConfirm = {
                 onDeleteLoan(loan.id)
-                pendingDeleteLoan = null
+                pendingDeleteLoanId = null
             },
-            onDismiss = { pendingDeleteLoan = null },
+            onDismiss = { pendingDeleteLoanId = null },
         )
     }
 }
@@ -181,6 +186,7 @@ private fun ConfirmDeleteLoanDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("Delete \"$loanName\"?") },
         text = { Text("This removes the local loan schedule and its refinance quotes.") },
         confirmButton = {
@@ -199,13 +205,14 @@ fun CreateLoanDialog(
     onDismiss: () -> Unit,
     onCreate: (MortgageInput) -> Unit,
 ) {
-    var name by remember { mutableStateOf("Home Purchase 30Y") }
-    var principalText by remember { mutableStateOf("400000") }
-    var homeValueText by remember { mutableStateOf("475000") }
-    var rateText by remember { mutableStateOf("6.375") }
-    var termYearsText by remember { mutableStateOf("30") }
-    var pmiText by remember { mutableStateOf("160") }
-    var rateType by remember { mutableStateOf(RateType.FIXED) }
+    var name by rememberSaveable { mutableStateOf("Home Purchase 30Y") }
+    var principalText by rememberSaveable { mutableStateOf("400000") }
+    var homeValueText by rememberSaveable { mutableStateOf("475000") }
+    var rateText by rememberSaveable { mutableStateOf("6.375") }
+    var termYearsText by rememberSaveable { mutableStateOf("30") }
+    var pmiText by rememberSaveable { mutableStateOf("160") }
+    var rateTypeName by rememberSaveable { mutableStateOf(RateType.FIXED.name) }
+    val rateType = runCatching { RateType.valueOf(rateTypeName) }.getOrDefault(RateType.FIXED)
 
     val parsedLoan = buildValidatedLoan(
         LoanFormDraft(name, principalText, homeValueText, rateText, termYearsText, pmiText, rateType),
@@ -213,6 +220,7 @@ fun CreateLoanDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("Create Mortgage Schedule") },
         text = {
             CreateLoanFieldsColumn(
@@ -229,7 +237,7 @@ fun CreateLoanDialog(
                 pmiText = pmiText,
                 onPmiChange = { pmiText = it },
                 rateType = rateType,
-                onRateTypeChange = { rateType = it },
+                onRateTypeChange = { rateTypeName = it.name },
             )
         },
         confirmButton = {
@@ -365,12 +373,12 @@ fun AddRefiScenarioDialog(
     onDismiss: () -> Unit,
     onCreate: (RefiScenarioInput) -> Unit,
 ) {
-    var lender by remember { mutableStateOf("Regional Bank 20Y") }
-    var rateText by remember { mutableStateOf("5.25") }
-    var termYearsText by remember { mutableStateOf("20") }
-    var closingText by remember { mutableStateOf("3800") }
-    var pointsText by remember { mutableStateOf("0.50") }
-    var rollCosts by remember { mutableStateOf(false) }
+    var lender by rememberSaveable { mutableStateOf("Regional Bank 20Y") }
+    var rateText by rememberSaveable { mutableStateOf("5.25") }
+    var termYearsText by rememberSaveable { mutableStateOf("20") }
+    var closingText by rememberSaveable { mutableStateOf("3800") }
+    var pointsText by rememberSaveable { mutableStateOf("0.50") }
+    var rollCosts by rememberSaveable { mutableStateOf(false) }
 
     val validated = buildValidatedRefi(
         RefiFormDraft(lender, rateText, termYearsText, closingText, pointsText, rollCosts),
@@ -378,6 +386,7 @@ fun AddRefiScenarioDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("Add Refinance Quote") },
         text = {
             AddRefiFieldsColumn(
@@ -467,10 +476,13 @@ private fun AddRefiFieldsColumn(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Roll closing costs into loan")
+            Text(
+                text = "Roll closing costs into loan",
+                modifier = Modifier.weight(1f),
+            )
             Switch(checked = rollCosts, onCheckedChange = onRollCostsChange)
         }
     }
@@ -514,7 +526,12 @@ fun ProPaywallSheet(
     onRestore: () -> Unit,
 ) {
     val activity = LocalActivity.current
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -581,7 +598,7 @@ private fun ProPlanCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -612,7 +629,12 @@ fun SettingsAndSyncSheet(
     onExportJsonBackup: () -> Unit,
     onImportJsonBackup: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -653,10 +675,14 @@ private fun AppearanceSettingsBlock(
     }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Material You Dynamic Color", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = "Material You Dynamic Color",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
         Switch(checked = prefs.useDynamicColor, onCheckedChange = onDynamicColorChange)
     }
 }

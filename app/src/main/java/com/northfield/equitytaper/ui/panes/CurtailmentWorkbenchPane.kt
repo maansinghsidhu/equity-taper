@@ -104,10 +104,14 @@ private fun ExtraPrincipalCard(
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Extra Monthly Principal", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Extra Monthly Principal",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
                 Text(
                     text = "${currency.format(loan.extraMonthlyCents / 100.0)}/mo",
                     style = MaterialTheme.typography.titleMedium.merge(TabularTelemetryStyle),
@@ -205,10 +209,14 @@ private fun LumpSumSlidersBlock(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Lump-Sum & Recast Simulator", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = "Lump-Sum & Recast Simulator",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
         Text(
             text = currency.format(lumpSumDraftCents / 100.0),
             style = MaterialTheme.typography.titleMedium.merge(TabularTelemetryStyle),

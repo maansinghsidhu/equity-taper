@@ -134,12 +134,13 @@ fun RefiScenarioEntity.toDomain(): RefiScenarioInput =
         rollClosingCostsIntoLoan = rollClosingCostsIntoLoan,
         discountRateBps = discountRateBps,
         updatedAtMillis = updatedAtMillis,
+        loanId = loanId,
     )
 
 fun RefiScenarioInput.toEntity(loanId: String): RefiScenarioEntity =
     RefiScenarioEntity(
         id = id,
-        loanId = loanId,
+        loanId = this.loanId.ifBlank { loanId },
         lenderName = lenderName,
         newRateBps = newRateBps,
         newTermMonths = newTermMonths,

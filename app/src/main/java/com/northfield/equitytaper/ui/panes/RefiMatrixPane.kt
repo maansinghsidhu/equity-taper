@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,7 +114,7 @@ private fun RefiHeaderRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -266,7 +267,7 @@ private fun ProMatrixUpsellCard(
                 .fillMaxWidth()
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -300,7 +301,7 @@ private fun GeminiClosingDisclosureCard(
     onUpgradePro: () -> Unit,
 ) {
     val context = LocalContext.current
-    var disclosureText by remember {
+    var disclosureText by rememberSaveable {
         mutableStateOf(ClosingDisclosureParserRepository.SAMPLE_CLOSING_DISCLOSURE_TEXT)
     }
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -427,7 +428,9 @@ private fun ParsedDisclosurePreview(
     Spacer(modifier = Modifier.height(6.dp))
     OutlinedButton(
         onClick = onApplyAsRefi,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .testTag("button_apply_parsed_refi"),
     ) {
         Text("Add Parsed Terms to Refi Matrix")
     }

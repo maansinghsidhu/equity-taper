@@ -34,11 +34,9 @@ object CsvAmortizationCodec {
             .replace('\n', ' ')
             .replace('\r', ' ')
         val trimmed = cleaned.trimStart()
-        val neutralized = if (trimmed.isNotEmpty() && trimmed.first() in formulaPrefixes) {
-            "'$cleaned"
-        } else {
-            cleaned
-        }
+        val startsWithFormula = (cleaned.firstOrNull()?.let { it in formulaPrefixes } == true) ||
+            (trimmed.firstOrNull()?.let { it in formulaPrefixes } == true)
+        val neutralized = if (startsWithFormula) "'$cleaned" else cleaned
         return if (neutralized.contains(',') || neutralized.contains('"')) {
             "\"${neutralized.replace("\"", "\"\"")}\""
         } else {
@@ -109,19 +107,44 @@ object CsvAmortizationCodec {
                 "Backup contains too many refi scenarios (max $MAX_IMPORT_SCENARIOS)."
             }
             decoded.copy(
-                loans = decoded.loans.map { loan ->
-                    loan.copy(
-                        name = loan.name.take(80),
-                        principalCents = loan.principalCents.coerceIn(0L, 100_000_000_00L),
-                        homeValueCents = loan.homeValueCents.coerceIn(0L, 200_000_000_00L),
-                        annualRateBps = loan.annualRateBps.coerceIn(0, 5000),
-                        termMonths = loan.termMonths.coerceIn(1, 600),
-                        lumpSums = loan.lumpSums.take(60),
-                    )
-                },
+                loans = decoded.loans.map { sanitizeLoan(it) },
+                refiScenarios = decoded.refiScenarios.map { sanitizeRefiScenario(it) },
             )
         }
     }
+
+    private fun sanitizeLoan(loan: MortgageInput): MortgageInput =
+        loan.copy(
+            id = loan.id.take(64),
+            name = loan.name.take(80),
+            principalCents = loan.principalCents.coerceIn(0L, 100_000_000_00L),
+            homeValueCents = loan.homeValueCents.coerceIn(0L, 200_000_000_00L),
+            annualRateBps = loan.annualRateBps.coerceIn(0, 5000),
+            termMonths = loan.termMonths.coerceIn(1, 600),
+            extraMonthlyCents = loan.extraMonthlyCents.coerceIn(0L, 10_000_000_00L),
+            pmiMonthlyCents = loan.pmiMonthlyCents.coerceIn(0L, 1_000_000_00L),
+            escrowMonthlyCents = loan.escrowMonthlyCents.coerceIn(0L, 1_000_000_00L),
+            lumpSums = loan.lumpSums.take(60).map { lump ->
+                lump.copy(
+                    id = lump.id.take(64),
+                    monthIndex = lump.monthIndex.coerceIn(1, 600),
+                    amountCents = lump.amountCents.coerceIn(0L, 100_000_000_00L),
+                    label = lump.label.take(80),
+                )
+            },
+        )
+
+    private fun sanitizeRefiScenario(scenario: RefiScenarioInput): RefiScenarioInput =
+        scenario.copy(
+            id = scenario.id.take(64),
+            loanId = scenario.loanId.take(64),
+            lenderName = scenario.lenderName.ifBlank { "Refi Quote" }.take(80),
+            newRateBps = scenario.newRateBps.coerceIn(0, 5000),
+            newTermMonths = scenario.newTermMonths.coerceIn(12, 600),
+            closingCostsCents = scenario.closingCostsCents.coerceIn(0L, 5_000_000_00L),
+            discountPointsBps = scenario.discountPointsBps.coerceIn(0, 1000),
+            discountRateBps = scenario.discountRateBps.coerceIn(0, 2000),
+        )
 
     private fun formatCentsPlain(cents: Long): String =
         String.format(Locale.US, "%.2f", cents / 100.0)

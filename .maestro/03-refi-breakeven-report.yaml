@@ -1,0 +1,58 @@
+appId: com.northfield.equitytaper
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "telemetry_months_shaved"
+    timeout: 15000
+- tapOn:
+    id: "top_settings_button"
+- scrollUntilVisible:
+    element:
+      id: "switch_debug_pro_preview"
+    direction: DOWN
+    timeout: 8000
+- tapOn:
+    id: "switch_debug_pro_preview"
+- back
+- extendedWaitUntil:
+    visible:
+      id: "pane_tab_REFI"
+    timeout: 5000
+- tapOn:
+    id: "pane_tab_REFI"
+- extendedWaitUntil:
+    visible:
+      id: "button_add_refi"
+    timeout: 5000
+- tapOn:
+    id: "button_add_refi"
+- extendedWaitUntil:
+    visible:
+      id: "button_confirm_add_refi"
+    timeout: 5000
+- tapOn:
+    id: "button_confirm_add_refi"
+- swipe:
+    start: "50%, 82%"
+    end: "50%, 48%"
+- scrollUntilVisible:
+    element:
+      id: "button_parse_disclosure"
+    direction: DOWN
+    speed: 60
+    timeout: 15000
+- tapOn:
+    id: "button_parse_disclosure"
+- swipe:
+    start: "50%, 82%"
+    end: "50%, 55%"
+- scrollUntilVisible:
+    element:
+      id: "button_apply_parsed_refi"
+    direction: DOWN
+    speed: 60
+    timeout: 15000
+- assertVisible: "Add Parsed Terms to Refi Matrix"
+- takeScreenshot: "03-refi-breakeven-report"

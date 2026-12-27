@@ -15,13 +15,15 @@ import com.northfield.equitytaper.ui.theme.EquityTaperTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: EquityTaperViewModel by viewModels {
-        EquityTaperViewModel.Factory(application as EquityTaperApplication)
+        EquityTaperViewModel.Factory(application as EquityTaperApplication, this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleShortcutIntent(intent)
+        if (savedInstanceState == null) {
+            handleShortcutIntent(intent)
+        }
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()

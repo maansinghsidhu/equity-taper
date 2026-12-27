@@ -62,6 +62,7 @@ interface EntitlementRepository {
     fun launchPurchase(activity: Activity, plan: ProPlanId)
     fun restorePurchases()
     suspend fun setDebugProPreview(enabled: Boolean)
+    fun clearStatusMessage()
 }
 
 class PlayBillingEntitlementRepository(
@@ -169,6 +170,10 @@ class PlayBillingEntitlementRepository(
         } else {
             "Test/Preview Pro Mode disabled."
         }
+    }
+
+    override fun clearStatusMessage() {
+        statusMsg.value = null
     }
 
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
@@ -279,11 +284,12 @@ class PlayBillingEntitlementRepository(
                 }
             }
         }
+        val wasEntitled = hasPlayEntitlement.value
         hasPlayEntitlement.value = entitled
         isPending.value = pendingFound
         if (pendingFound && !entitled) {
             statusMsg.value = "Purchase pending confirmation from Google Play."
-        } else if (entitled) {
+        } else if (entitled && !wasEntitled) {
             statusMsg.value = "EquityTaper Pro active via Google Play."
         }
     }

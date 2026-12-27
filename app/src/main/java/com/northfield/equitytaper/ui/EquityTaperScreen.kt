@@ -4,12 +4,11 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -44,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,7 +69,9 @@ import com.northfield.equitytaper.ui.panes.ProPaywallSheet
 import com.northfield.equitytaper.ui.panes.RefiMatrixPane
 import com.northfield.equitytaper.ui.panes.ScheduleLedgerPane
 import com.northfield.equitytaper.ui.panes.SettingsAndSyncSheet
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -78,8 +83,8 @@ fun EquityTaperScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var showCreateLoanDialog by remember { mutableStateOf(false) }
-    var showAddRefiDialog by remember { mutableStateOf(false) }
+    var showCreateLoanDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddRefiDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.statusMessage) {
         val msg = state.statusMessage ?: return@LaunchedEffect
@@ -146,6 +151,7 @@ private fun EquityTopBar(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -158,7 +164,7 @@ private fun EquityTopBar(
                     .testTag("top_pro_badge"),
             ) {
                 Icon(Icons.Default.WorkspacePremium, contentDescription = null)
-                Text(if (isPro) " PRO" else " Upgrade")
+                Text(if (isPro) " PRO" else " Upgrade", maxLines = 1, softWrap = false)
             }
             IconButton(
                 onClick = onOpenSettings,
@@ -202,12 +208,12 @@ private fun EquityScaffoldBody(
                     onOpenNewLoan = onOpenNewLoan,
                     onOpenAddRefi = onOpenAddRefi,
                     onExportCsv = {
-                        viewModel.exportCsvFile(context)?.let { file ->
+                        viewModel.exportCsvAsync(context) { file ->
                             shareExportFile(context, file, "text/csv", "Share Amortization CSV")
                         }
                     },
                     onExportPdf = {
-                        viewModel.exportPdfReport(context)?.let { file ->
+                        viewModel.exportPdfAsync(context) { file ->
                             shareExportFile(context, file, "application/pdf", "Share Amortization PDF")
                         }
                     },
@@ -234,8 +240,10 @@ private fun EquityDialogsAndSheets(
         if (uri != null) {
             scope.launch {
                 val payload = viewModel.exportBackupJsonString()
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(payload.toByteArray(Charsets.UTF_8))
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(payload.toByteArray(Charsets.UTF_8))
+                    }
                 }
             }
         }
@@ -245,8 +253,10 @@ private fun EquityDialogsAndSheets(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val text = context.contentResolver.openInputStream(uri)?.use { input ->
-                    readBoundedText(input, CsvAmortizationCodec.MAX_IMPORT_BYTES + 1)
+                val text = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        readBoundedText(input, CsvAmortizationCodec.MAX_IMPORT_BYTES + 1)
+                    }
                 }
                 if (text != null) {
                     viewModel.importBackupJsonString(text)
@@ -300,9 +310,15 @@ private fun SplitPaneInspectorContent(
     onExportPdf: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= 600.dp) {
+        val isWideSplitPane = maxWidth >= 600.dp
+        val isShortViewport = maxHeight < 660.dp
+        if (isWideSplitPane) {
             Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(modifier = Modifier.weight(0.48f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.48f)
+                        .verticalScroll(rememberScrollState()),
+                ) {
                     BlueprintTelemetryCard(
                         summary = summary,
                         inspectedMonth = state.inspectedMonth,
@@ -320,14 +336,21 @@ private fun SplitPaneInspectorContent(
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
-                BlueprintTelemetryCard(
-                    summary = summary,
-                    inspectedMonth = state.inspectedMonth,
-                    onScrubMonth = { viewModel.scrubToMonth(it) },
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                WorkbenchSwitcherStrip(state.activePane) { viewModel.selectPane(it) }
+                val compactScrollModifier = if (isShortViewport) {
+                    Modifier.weight(0.44f, fill = false).verticalScroll(rememberScrollState())
+                } else {
+                    Modifier
+                }
+                Column(modifier = compactScrollModifier) {
+                    BlueprintTelemetryCard(
+                        summary = summary,
+                        inspectedMonth = state.inspectedMonth,
+                        onScrubMonth = { viewModel.scrubToMonth(it) },
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
+                WorkbenchSwitcherStrip(state.activePane) { viewModel.selectPane(it) }
+                Spacer(modifier = Modifier.height(6.dp))
                 WorkbenchPaneBody(
                     state, loan, summary, viewModel, onOpenNewLoan,
                     onOpenAddRefi, onExportCsv, onExportPdf, Modifier.weight(1f),
@@ -337,20 +360,20 @@ private fun SplitPaneInspectorContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WorkbenchSwitcherStrip(
     activePane: WorkbenchPane,
     onSelectPane: (WorkbenchPane) -> Unit,
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         WorkbenchPane.entries.forEach { pane ->
             val label = when (pane) {
-                WorkbenchPane.CURTAIL -> "Curtail & Recast"
+                WorkbenchPane.CURTAIL -> "Curtail"
                 WorkbenchPane.SCHEDULE -> "Schedule"
                 WorkbenchPane.REFI -> "Refi & AI"
                 WorkbenchPane.LOANS -> "Loans"
@@ -358,7 +381,7 @@ private fun WorkbenchSwitcherStrip(
             FilterChip(
                 selected = activePane == pane,
                 onClick = { onSelectPane(pane) },
-                label = { Text(label) },
+                label = { Text(label, maxLines = 1, softWrap = false) },
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("pane_tab_${pane.name}"),
@@ -432,6 +455,7 @@ private fun EmptyLoanState(onAddLoan: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
