@@ -160,7 +160,7 @@ fun SynchronizedAmortizationCanvas(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(172.dp)
+            .height(148.dp)
             .background(surfaceBg, RoundedCornerShape(12.dp))
             .border(1.dp, gridColor, RoundedCornerShape(12.dp))
             .testTag("amortization_canvas")
@@ -196,7 +196,7 @@ private fun CanvasPlotArea(
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(172.dp)
+            .height(148.dp)
             .padding(horizontal = 10.dp, vertical = 12.dp),
     ) {
         drawBlueprintGrid(gridColor)
