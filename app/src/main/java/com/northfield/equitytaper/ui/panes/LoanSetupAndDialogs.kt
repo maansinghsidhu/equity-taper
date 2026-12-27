@@ -208,13 +208,7 @@ fun CreateLoanDialog(
     var rateType by remember { mutableStateOf(RateType.FIXED) }
 
     val parsedLoan = buildValidatedLoan(
-        name = name,
-        principalText = principalText,
-        homeValueText = homeValueText,
-        rateText = rateText,
-        termYearsText = termYearsText,
-        pmiText = pmiText,
-        rateType = rateType,
+        LoanFormDraft(name, principalText, homeValueText, rateText, termYearsText, pmiText, rateType),
     )
 
     AlertDialog(
@@ -332,29 +326,33 @@ private fun CreateLoanFieldsColumn(
     }
 }
 
-private fun buildValidatedLoan(
-    name: String,
-    principalText: String,
-    homeValueText: String,
-    rateText: String,
-    termYearsText: String,
-    pmiText: String,
-    rateType: RateType,
-): MortgageInput? {
-    val p = principalText.toDoubleOrNull()?.takeIf { it > 0.0 }
-    val h = homeValueText.toDoubleOrNull()?.takeIf { it > 0.0 }
-    val r = rateText.toDoubleOrNull()?.takeIf { it in 0.0..50.0 }
-    val y = termYearsText.toIntOrNull()?.takeIf { it in 1..50 }
-    return if (name.isNotBlank() && p != null && h != null && r != null && y != null) {
+private data class LoanFormDraft(
+    val name: String,
+    val principalText: String,
+    val homeValueText: String,
+    val rateText: String,
+    val termYearsText: String,
+    val pmiText: String,
+    val rateType: RateType,
+)
+
+private fun buildValidatedLoan(draft: LoanFormDraft): MortgageInput? {
+    val p = draft.principalText.toDoubleOrNull()?.takeIf { it > 0.0 }
+    val h = draft.homeValueText.toDoubleOrNull()?.takeIf { it > 0.0 }
+    val r = draft.rateText.toDoubleOrNull()?.takeIf { it in 0.0..50.0 }
+    val y = draft.termYearsText.toIntOrNull()?.takeIf { it in 1..50 }
+    val hasAmounts = p != null && h != null
+    val hasTerms = r != null && y != null
+    return if (draft.name.isNotBlank() && hasAmounts && hasTerms) {
         MortgageInput(
             id = UUID.randomUUID().toString(),
-            name = name.trim(),
-            principalCents = (p * 100.0).roundToLong(),
-            homeValueCents = (h * 100.0).roundToLong(),
-            annualRateBps = (r * 100.0).roundToInt(),
-            termMonths = y * 12,
-            rateType = rateType,
-            pmiMonthlyCents = ((pmiText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong(),
+            name = draft.name.trim(),
+            principalCents = (p!! * 100.0).roundToLong(),
+            homeValueCents = (h!! * 100.0).roundToLong(),
+            annualRateBps = (r!! * 100.0).roundToInt(),
+            termMonths = y!! * 12,
+            rateType = draft.rateType,
+            pmiMonthlyCents = ((draft.pmiText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong(),
             pmiAutoDrop = true,
         )
     } else {
@@ -374,7 +372,9 @@ fun AddRefiScenarioDialog(
     var pointsText by remember { mutableStateOf("0.50") }
     var rollCosts by remember { mutableStateOf(false) }
 
-    val validated = buildValidatedRefi(lender, rateText, termYearsText, closingText, pointsText, rollCosts)
+    val validated = buildValidatedRefi(
+        RefiFormDraft(lender, rateText, termYearsText, closingText, pointsText, rollCosts),
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -476,26 +476,29 @@ private fun AddRefiFieldsColumn(
     }
 }
 
-private fun buildValidatedRefi(
-    lender: String,
-    rateText: String,
-    termYearsText: String,
-    closingText: String,
-    pointsText: String,
-    rollCosts: Boolean,
-): RefiScenarioInput? {
-    val r = rateText.toDoubleOrNull()?.takeIf { it in 0.0..50.0 }
-    val y = termYearsText.toIntOrNull()?.takeIf { it in 1..40 }
-    val c = closingText.toDoubleOrNull()?.takeIf { it >= 0.0 }
-    return if (lender.isNotBlank() && r != null && y != null && c != null) {
+private data class RefiFormDraft(
+    val lender: String,
+    val rateText: String,
+    val termYearsText: String,
+    val closingText: String,
+    val pointsText: String,
+    val rollCosts: Boolean,
+)
+
+private fun buildValidatedRefi(draft: RefiFormDraft): RefiScenarioInput? {
+    val r = draft.rateText.toDoubleOrNull()?.takeIf { it in 0.0..50.0 }
+    val y = draft.termYearsText.toIntOrNull()?.takeIf { it in 1..40 }
+    val c = draft.closingText.toDoubleOrNull()?.takeIf { it >= 0.0 }
+    val validNumbers = r != null && y != null && c != null
+    return if (draft.lender.isNotBlank() && validNumbers) {
         RefiScenarioInput(
             id = UUID.randomUUID().toString(),
-            lenderName = lender.trim(),
-            newRateBps = (r * 100.0).roundToInt(),
-            newTermMonths = y * 12,
-            closingCostsCents = (c * 100.0).roundToLong(),
-            discountPointsBps = ((pointsText.toDoubleOrNull() ?: 0.0) * 100.0).roundToInt(),
-            rollClosingCostsIntoLoan = rollCosts,
+            lenderName = draft.lender.trim(),
+            newRateBps = (r!! * 100.0).roundToInt(),
+            newTermMonths = y!! * 12,
+            closingCostsCents = (c!! * 100.0).roundToLong(),
+            discountPointsBps = ((draft.pointsText.toDoubleOrNull() ?: 0.0) * 100.0).roundToInt(),
+            rollClosingCostsIntoLoan = draft.rollCosts,
         )
     } else {
         null
