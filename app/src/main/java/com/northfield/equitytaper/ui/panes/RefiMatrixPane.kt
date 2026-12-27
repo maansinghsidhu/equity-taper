@@ -77,69 +77,20 @@ fun RefiMatrixPane(
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Refinance & Points Matrix", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "Evaluated at Month $inspectedMonth remaining balance",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Button(
-                onClick = {
-                    if (!isPro && refiEvaluations.size >= 1) {
-                        onUpgradePro()
-                    } else {
-                        onOpenAddRefi()
-                    }
-                },
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("button_add_refi"),
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Text(" Quote", modifier = Modifier.padding(start = 4.dp))
-            }
-        }
-
-        if (refiEvaluations.isEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("No refinance quotes yet", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Add a lender quote or scan a Loan Estimate to compare NPV breakeven.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        } else {
-            val visibleQuotes = if (isPro) refiEvaluations else refiEvaluations.take(1)
-            visibleQuotes.forEach { eval ->
-                RefiQuoteCard(
-                    eval = eval,
-                    currency = currency,
-                    onDelete = { onDeleteRefi(eval.scenario.id) },
-                )
-            }
-            if (!isPro && refiEvaluations.size > 1) {
-                ProMatrixUpsellCard(
-                    hiddenCount = refiEvaluations.size - 1,
-                    onUpgradePro = onUpgradePro,
-                )
-            }
-        }
-
+        RefiHeaderRow(
+            inspectedMonth = inspectedMonth,
+            quoteCount = refiEvaluations.size,
+            isPro = isPro,
+            onOpenAddRefi = onOpenAddRefi,
+            onUpgradePro = onUpgradePro,
+        )
+        RefiQuotesSection(
+            refiEvaluations = refiEvaluations,
+            isPro = isPro,
+            currency = currency,
+            onDeleteRefi = onDeleteRefi,
+            onUpgradePro = onUpgradePro,
+        )
         GeminiClosingDisclosureCard(
             isPro = isPro,
             isParsing = isAiParsing,
@@ -149,6 +100,74 @@ fun RefiMatrixPane(
             onApplyAsRefi = onApplyParsedRefi,
             onUpgradePro = onUpgradePro,
         )
+    }
+}
+
+@Composable
+private fun RefiHeaderRow(
+    inspectedMonth: Int,
+    quoteCount: Int,
+    isPro: Boolean,
+    onOpenAddRefi: () -> Unit,
+    onUpgradePro: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Refinance & Points Matrix", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Evaluated at Month $inspectedMonth remaining balance",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Button(
+            onClick = { if (!isPro && quoteCount >= 1) onUpgradePro() else onOpenAddRefi() },
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("button_add_refi"),
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Text(" Quote", modifier = Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun RefiQuotesSection(
+    refiEvaluations: List<RefiEvaluation>,
+    isPro: Boolean,
+    currency: NumberFormat,
+    onDeleteRefi: (String) -> Unit,
+    onUpgradePro: () -> Unit,
+) {
+    if (refiEvaluations.isEmpty()) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("No refinance quotes yet", style = MaterialTheme.typography.titleSmall)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Add a lender quote or scan a Loan Estimate to compare NPV breakeven.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    } else {
+        val visibleQuotes = if (isPro) refiEvaluations else refiEvaluations.take(1)
+        visibleQuotes.forEach { eval ->
+            RefiQuoteCard(eval = eval, currency = currency, onDelete = { onDeleteRefi(eval.scenario.id) })
+        }
+        if (!isPro && refiEvaluations.size > 1) {
+            ProMatrixUpsellCard(hiddenCount = refiEvaluations.size - 1, onUpgradePro = onUpgradePro)
+        }
     }
 }
 
@@ -189,40 +208,46 @@ private fun RefiQuoteCard(
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Column {
-                    Text("MONTHLY DELTA", style = MaterialTheme.typography.labelSmall)
-                    val deltaSign = if (eval.monthlySavingsCents >= 0) "+" else "-"
-                    Text(
-                        text = "$deltaSign${currency.format(kotlin.math.abs(eval.monthlySavingsCents) / 100.0)}/mo",
-                        style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
-                        color = if (eval.monthlySavingsCents >= 0) {
-                            MaterialTheme.colorScheme.tertiary
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                    )
-                }
-                Column {
-                    Text("NPV BREAKEVEN", style = MaterialTheme.typography.labelSmall)
-                    Text(
-                        text = eval.npvBreakevenMonth?.let { "Month $it" } ?: "Never",
-                        style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                }
-                Column {
-                    Text("NET NPV GAIN", style = MaterialTheme.typography.labelSmall)
-                    Text(
-                        text = currency.format(eval.netNpvSavingsCents / 100.0),
-                        style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
-                    )
-                }
-            }
+            RefiMetricsFlow(eval = eval, currency = currency)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RefiMetricsFlow(eval: RefiEvaluation, currency: NumberFormat) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Column {
+            Text("MONTHLY DELTA", style = MaterialTheme.typography.labelSmall)
+            val deltaSign = if (eval.monthlySavingsCents >= 0) "+" else "-"
+            Text(
+                text = "$deltaSign${currency.format(kotlin.math.abs(eval.monthlySavingsCents) / 100.0)}/mo",
+                style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
+                color = if (eval.monthlySavingsCents >= 0) {
+                    MaterialTheme.colorScheme.tertiary
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            )
+        }
+        Column {
+            Text("NPV BREAKEVEN", style = MaterialTheme.typography.labelSmall)
+            Text(
+                text = eval.npvBreakevenMonth?.let { "Month $it" } ?: "Never",
+                style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
+                color = MaterialTheme.colorScheme.secondary,
+            )
+        }
+        Column {
+            Text("NET NPV GAIN", style = MaterialTheme.typography.labelSmall)
+            Text(
+                text = currency.format(eval.netNpvSavingsCents / 100.0),
+                style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
+            )
         }
     }
 }
@@ -284,8 +309,7 @@ private fun GeminiClosingDisclosureCard(
         if (uri != null) {
             val bitmap = runCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val src = ImageDecoder.createSource(context.contentResolver, uri)
-                    ImageDecoder.decodeBitmap(src)
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri))
                 } else {
                     @Suppress("DEPRECATION")
                     MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
@@ -303,10 +327,7 @@ private fun GeminiClosingDisclosureCard(
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(
-                    text = " Gemini 2.5 Flash Closing Disclosure Parser",
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Text(" Gemini 2.5 Flash Closing Disclosure Parser", style = MaterialTheme.typography.titleMedium)
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -324,65 +345,90 @@ private fun GeminiClosingDisclosureCard(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(8.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(
-                    onClick = {
-                        if (isPro) onParse(disclosureText, null) else onUpgradePro()
-                    },
-                    enabled = !isParsing,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("button_parse_disclosure"),
-                ) {
-                    if (isParsing) {
-                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 6.dp))
+            DisclosureActionButtons(
+                isPro = isPro,
+                isParsing = isParsing,
+                onParseClick = { if (isPro) onParse(disclosureText, null) else onUpgradePro() },
+                onPickPhoto = {
+                    if (isPro) {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    } else {
+                        onUpgradePro()
                     }
-                    Text(if (isPro) "Extract Terms" else "Extract Terms (Pro)")
-                }
-                OutlinedButton(
-                    onClick = {
-                        if (isPro) {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                            )
-                        } else {
-                            onUpgradePro()
-                        }
-                    },
-                    enabled = !isParsing,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Icon(Icons.Default.ImageSearch, contentDescription = null)
-                    Text(" Pick Photo", modifier = Modifier.padding(start = 4.dp))
-                }
-            }
-
+                },
+            )
             if (parseResult != null) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "${parseResult.lenderName} · ${parseResult.aprBps / 100.0}% · " +
-                        "${parseResult.termMonths / 12}y · Closing ${
-                            currency.format(parseResult.totalClosingCostsCents / 100.0)
-                        }",
-                    style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle),
-                    color = MaterialTheme.colorScheme.primary,
+                ParsedDisclosurePreview(
+                    parseResult = parseResult,
+                    currency = currency,
+                    onApplyAsRefi = { onApplyAsRefi(parseResult) },
                 )
-                Text(
-                    text = parseResult.confidenceNote,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                OutlinedButton(
-                    onClick = { onApplyAsRefi(parseResult) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text("Add Parsed Terms to Refi Matrix")
-                }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DisclosureActionButtons(
+    isPro: Boolean,
+    isParsing: Boolean,
+    onParseClick: () -> Unit,
+    onPickPhoto: () -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(
+            onClick = onParseClick,
+            enabled = !isParsing,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("button_parse_disclosure"),
+        ) {
+            if (isParsing) {
+                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 6.dp))
+            }
+            Text(if (isPro) "Extract Terms" else "Extract Terms (Pro)")
+        }
+        OutlinedButton(
+            onClick = onPickPhoto,
+            enabled = !isParsing,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Icon(Icons.Default.ImageSearch, contentDescription = null)
+            Text(" Pick Photo", modifier = Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun ParsedDisclosurePreview(
+    parseResult: ClosingDisclosureParseResult,
+    currency: NumberFormat,
+    onApplyAsRefi: () -> Unit,
+) {
+    Spacer(modifier = Modifier.height(10.dp))
+    val summaryLine = "${parseResult.lenderName} · ${parseResult.aprBps / 100.0}% · " +
+        "${parseResult.termMonths / 12}y · Closing ${currency.format(parseResult.totalClosingCostsCents / 100.0)}"
+    Text(
+        text = summaryLine,
+        style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle),
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+        text = parseResult.confidenceNote,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    OutlinedButton(
+        onClick = onApplyAsRefi,
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) {
+        Text("Add Parsed Terms to Refi Matrix")
     }
 }

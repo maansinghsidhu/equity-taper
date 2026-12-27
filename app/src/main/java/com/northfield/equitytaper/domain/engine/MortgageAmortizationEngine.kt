@@ -23,20 +23,31 @@ object MortgageAmortizationEngine {
         principalCents: Long,
         annualRateBps: Int,
         termMonths: Int,
-    ): Long {
-        if (principalCents <= 0L || termMonths <= 0) return 0L
-        if (annualRateBps <= 0) {
-            return BigDecimal(principalCents)
-                .divide(BigDecimal(termMonths), 0, RoundingMode.HALF_UP)
-                .toLong()
+    ): Long =
+        when {
+            principalCents <= 0L || termMonths <= 0 -> 0L
+            annualRateBps <= 0 ->
+                BigDecimal(principalCents)
+                    .divide(BigDecimal(termMonths), 0, RoundingMode.HALF_UP)
+                    .toLong()
+            else -> computeStandardAnnuityCents(principalCents, annualRateBps, termMonths)
         }
+
+    private fun computeStandardAnnuityCents(
+        principalCents: Long,
+        annualRateBps: Int,
+        termMonths: Int,
+    ): Long {
         val principal = BigDecimal(principalCents)
         val monthlyRate = BigDecimal(annualRateBps).divide(monthlyRateDivisor, 14, RoundingMode.HALF_UP)
         val growthFactor = BigDecimal.ONE.add(monthlyRate).pow(termMonths, mathContext)
         val numerator = principal.multiply(monthlyRate, mathContext).multiply(growthFactor, mathContext)
         val denominator = growthFactor.subtract(BigDecimal.ONE, mathContext)
-        if (denominator.compareTo(BigDecimal.ZERO) == 0) return 0L
-        return numerator.divide(denominator, 0, RoundingMode.HALF_UP).toLong()
+        return if (denominator.compareTo(BigDecimal.ZERO) == 0) {
+            0L
+        } else {
+            numerator.divide(denominator, 0, RoundingMode.HALF_UP).toLong()
+        }
     }
 
     fun generateSummary(input: MortgageInput): AmortizationSummary {
@@ -103,8 +114,7 @@ object MortgageAmortizationEngine {
             .multiply(BigDecimal(scenario.discountPointsBps.coerceAtLeast(0)))
             .divide(discountDivisor, 0, RoundingMode.HALF_UP)
             .toLong()
-        val closingCosts = scenario.closingCostsCents.coerceAtLeast(0L)
-        val totalUpfrontFee = closingCosts + pointsCost
+        val totalUpfrontFee = scenario.closingCostsCents.coerceAtLeast(0L) + pointsCost
         val newPrincipal = if (scenario.rollClosingCostsIntoLoan) {
             remainingBalance + totalUpfrontFee
         } else {
@@ -113,23 +123,19 @@ object MortgageAmortizationEngine {
         val newTerm = scenario.newTermMonths.coerceIn(12, 600)
         val newPAndI = calculateMonthlyPAndICents(newPrincipal, scenario.newRateBps.coerceAtLeast(0), newTerm)
         val monthlySavings = currentPAndI - newPAndI
-        val simpleBreakeven = if (monthlySavings > 0L && totalUpfrontFee > 0L) {
-            ((totalUpfrontFee + monthlySavings - 1L) / monthlySavings).toInt()
-        } else if (monthlySavings > 0L) {
-            1
-        } else {
-            null
-        }
+        val simpleBreakeven = computeSimpleBreakeven(monthlySavings, totalUpfrontFee)
 
         val npvResult = computeRefiNpvAndBreakeven(
-            remainingBalanceCents = remainingBalance,
-            currentRateBps = effectiveCurrentRate,
-            remainingMonths = remainingMonths,
-            newPrincipalCents = newPrincipal,
-            newRateBps = scenario.newRateBps.coerceAtLeast(0),
-            newTermMonths = newTerm,
-            outOfPocketFeeCents = if (scenario.rollClosingCostsIntoLoan) 0L else totalUpfrontFee,
-            discountRateBps = scenario.discountRateBps.coerceIn(0, 2000),
+            RefiNpvParams(
+                remainingBalanceCents = remainingBalance,
+                currentRateBps = effectiveCurrentRate,
+                remainingMonths = remainingMonths,
+                newPrincipalCents = newPrincipal,
+                newRateBps = scenario.newRateBps.coerceAtLeast(0),
+                newTermMonths = newTerm,
+                outOfPocketFeeCents = if (scenario.rollClosingCostsIntoLoan) 0L else totalUpfrontFee,
+                discountRateBps = scenario.discountRateBps.coerceIn(0, 2000),
+            ),
         )
 
         return RefiEvaluation(
@@ -147,6 +153,13 @@ object MortgageAmortizationEngine {
             lifetimeInterestDeltaCents = npvResult.lifetimeInterestDeltaCents,
         )
     }
+
+    private fun computeSimpleBreakeven(monthlySavings: Long, totalUpfrontFee: Long): Int? =
+        when {
+            monthlySavings <= 0L -> null
+            totalUpfrontFee <= 0L -> 1
+            else -> ((totalUpfrontFee + monthlySavings - 1L) / monthlySavings).toInt()
+        }
 
     private fun normalizeInput(input: MortgageInput): MortgageInput = input.copy(
         principalCents = input.principalCents.coerceAtLeast(0L),
@@ -166,6 +179,16 @@ object MortgageAmortizationEngine {
         val pmiDroppedMonth: Int?,
     )
 
+    private data class MutableSimState(
+        var balance: Long,
+        var cumulativePrincipal: Long = 0L,
+        var cumulativeInterest: Long = 0L,
+        var currentRateBps: Int,
+        var scheduledPI: Long,
+        var eightyMonth: Int? = null,
+        var pmiDropMonth: Int? = null,
+    )
+
     private fun simulateSchedule(input: MortgageInput): SimulationResult {
         if (input.principalCents <= 0L) {
             return SimulationResult(emptyList(), null, null)
@@ -174,109 +197,123 @@ object MortgageAmortizationEngine {
         val lumpSumsByMonth = input.lumpSums
             .filter { it.monthIndex >= 1 && it.amountCents > 0L }
             .groupBy { it.monthIndex }
-
-        var balance = input.principalCents
-        var cumulativePrincipal = 0L
-        var cumulativeInterest = 0L
-        var currentRateBps = input.annualRateBps
-        var scheduledPI = calculateMonthlyPAndICents(balance, currentRateBps, input.termMonths)
-        var eightyMonth: Int? = null
-        var pmiDropMonth: Int? = null
+        val state = MutableSimState(
+            balance = input.principalCents,
+            currentRateBps = input.annualRateBps,
+            scheduledPI = calculateMonthlyPAndICents(input.principalCents, input.annualRateBps, input.termMonths),
+        )
 
         for (month in 1..input.termMonths) {
-            if (balance <= 0L) break
+            if (state.balance <= 0L) break
+            rows += stepSimulationMonth(input, month, state, lumpSumsByMonth[month].orEmpty())
+        }
+        return SimulationResult(rows, state.eightyMonth, state.pmiDropMonth)
+    }
 
-            val adjustedRate = rateForMonth(input, month)
-            if (adjustedRate != currentRateBps) {
-                currentRateBps = adjustedRate
-                val remainingTerm = max(1, input.termMonths - month + 1)
-                scheduledPI = calculateMonthlyPAndICents(balance, currentRateBps, remainingTerm)
-            }
-
-            val beginningBalance = balance
-            val beginningLtv = computeLtvBps(beginningBalance, input.homeValueCents)
-            val pmiActive = input.pmiMonthlyCents > 0L &&
-                (!input.pmiAutoDrop || beginningLtv > 7800)
-            val pmiThisMonth = if (pmiActive) input.pmiMonthlyCents else 0L
-            if (input.pmiMonthlyCents > 0L && input.pmiAutoDrop && !pmiActive && pmiDropMonth == null) {
-                pmiDropMonth = month
-            }
-
-            val interestCents = computeMonthlyInterestCents(beginningBalance, currentRateBps)
-            val basePrincipalTarget = max(0L, min(beginningBalance, scheduledPI - interestCents))
-            var remainingAfterBase = beginningBalance - basePrincipalTarget
-
-            val biweeklyExtra = if (input.paymentCadence == PaymentCadence.BIWEEKLY) {
-                scheduledPI / 12L
-            } else {
-                0L
-            }
-            val requestedExtra = input.extraMonthlyCents + biweeklyExtra
-            val actualExtra = min(remainingAfterBase, requestedExtra)
-            remainingAfterBase -= actualExtra
-
-            val monthLumps = lumpSumsByMonth[month].orEmpty()
-            val requestedLump = monthLumps.sumOf { it.amountCents }
-            val actualLump = min(remainingAfterBase, requestedLump)
-            remainingAfterBase -= actualLump
-
-            val totalPrincipalPaid = basePrincipalTarget + actualExtra + actualLump
-            val endingBalance = remainingAfterBase
-            cumulativePrincipal += totalPrincipalPaid
-            cumulativeInterest += interestCents
-
-            val endingLtv = computeLtvBps(endingBalance, input.homeValueCents)
-            if (eightyMonth == null && input.homeValueCents > 0L && endingLtv <= 8000) {
-                eightyMonth = month
-            }
-
-            var recastApplied = false
-            val shouldRecast = monthLumps.any { it.recastPayment } && actualLump > 0L && endingBalance > 0L
-            if (shouldRecast) {
-                val remainingMonthsAfter = input.termMonths - month
-                if (remainingMonthsAfter > 0) {
-                    scheduledPI = calculateMonthlyPAndICents(endingBalance, currentRateBps, remainingMonthsAfter)
-                    recastApplied = true
-                }
-            }
-
-            rows += AmortizationRow(
-                monthIndex = month,
-                beginningBalanceCents = beginningBalance,
-                scheduledPAndICents = scheduledPI,
-                principalPaidCents = totalPrincipalPaid,
-                interestPaidCents = interestCents,
-                extraPrincipalCents = actualExtra,
-                lumpSumCents = actualLump,
-                pmiCents = pmiThisMonth,
-                escrowCents = input.escrowMonthlyCents,
-                endingBalanceCents = endingBalance,
-                cumulativePrincipalCents = cumulativePrincipal,
-                cumulativeInterestCents = cumulativeInterest,
-                ltvBps = endingLtv,
-                recastApplied = recastApplied,
-                effectiveRateBps = currentRateBps,
+    private fun stepSimulationMonth(
+        input: MortgageInput,
+        month: Int,
+        state: MutableSimState,
+        monthLumps: List<LumpSumCurtailment>,
+    ): AmortizationRow {
+        val adjustedRate = rateForMonth(input, month)
+        if (adjustedRate != state.currentRateBps) {
+            state.currentRateBps = adjustedRate
+            state.scheduledPI = calculateMonthlyPAndICents(
+                state.balance,
+                state.currentRateBps,
+                max(1, input.termMonths - month + 1),
             )
-            balance = endingBalance
         }
 
-        return SimulationResult(
-            rows = rows,
-            eightyPercentLtvMonth = eightyMonth,
-            pmiDroppedMonth = pmiDropMonth,
+        val beginningBalance = state.balance
+        val pmiThisMonth = resolvePmiForMonth(input, month, beginningBalance, state)
+        val interestCents = computeMonthlyInterestCents(beginningBalance, state.currentRateBps)
+        val basePrincipalTarget = max(0L, min(beginningBalance, state.scheduledPI - interestCents))
+        var remaining = beginningBalance - basePrincipalTarget
+
+        val biweeklyExtra = if (input.paymentCadence == PaymentCadence.BIWEEKLY) state.scheduledPI / 12L else 0L
+        val actualExtra = min(remaining, input.extraMonthlyCents + biweeklyExtra)
+        remaining -= actualExtra
+
+        val actualLump = min(remaining, monthLumps.sumOf { it.amountCents })
+        remaining -= actualLump
+
+        val totalPrincipalPaid = basePrincipalTarget + actualExtra + actualLump
+        state.cumulativePrincipal += totalPrincipalPaid
+        state.cumulativeInterest += interestCents
+        state.balance = remaining
+
+        val endingLtv = computeLtvBps(remaining, input.homeValueCents)
+        if (state.eightyMonth == null && input.homeValueCents > 0L && endingLtv <= 8000) {
+            state.eightyMonth = month
+        }
+
+        val recastApplied = maybeApplyRecast(input, month, monthLumps, actualLump, state)
+        return AmortizationRow(
+            monthIndex = month,
+            beginningBalanceCents = beginningBalance,
+            scheduledPAndICents = state.scheduledPI,
+            principalPaidCents = totalPrincipalPaid,
+            interestPaidCents = interestCents,
+            extraPrincipalCents = actualExtra,
+            lumpSumCents = actualLump,
+            pmiCents = pmiThisMonth,
+            escrowCents = input.escrowMonthlyCents,
+            endingBalanceCents = remaining,
+            cumulativePrincipalCents = state.cumulativePrincipal,
+            cumulativeInterestCents = state.cumulativeInterest,
+            ltvBps = endingLtv,
+            recastApplied = recastApplied,
+            effectiveRateBps = state.currentRateBps,
         )
+    }
+
+    private fun resolvePmiForMonth(
+        input: MortgageInput,
+        month: Int,
+        beginningBalance: Long,
+        state: MutableSimState,
+    ): Long {
+        if (input.pmiMonthlyCents <= 0L) return 0L
+        val beginningLtv = computeLtvBps(beginningBalance, input.homeValueCents)
+        val pmiDropped = input.pmiAutoDrop && beginningLtv <= 7800
+        if (pmiDropped && state.pmiDropMonth == null) {
+            state.pmiDropMonth = month
+        }
+        return if (pmiDropped) 0L else input.pmiMonthlyCents
+    }
+
+    private fun maybeApplyRecast(
+        input: MortgageInput,
+        month: Int,
+        monthLumps: List<LumpSumCurtailment>,
+        actualLump: Long,
+        state: MutableSimState,
+    ): Boolean {
+        val canRecast = monthLumps.any { it.recastPayment } && actualLump > 0L && state.balance > 0L
+        val remainingMonthsAfter = input.termMonths - month
+        return if (canRecast && remainingMonthsAfter > 0) {
+            state.scheduledPI = calculateMonthlyPAndICents(state.balance, state.currentRateBps, remainingMonthsAfter)
+            true
+        } else {
+            false
+        }
     }
 
     private fun rateForMonth(input: MortgageInput, month: Int): Int {
         val firstAdjustMonth = when (input.rateType) {
-            RateType.FIXED -> return input.annualRateBps
+            RateType.FIXED -> Int.MAX_VALUE
             RateType.ARM_5_1 -> 61
             RateType.ARM_7_1 -> 85
         }
-        if (month < firstAdjustMonth) return input.annualRateBps
-        val adjustmentYears = ((month - firstAdjustMonth) / 12) + 1
-        val step = min(input.armAdjustmentCapBps, adjustmentYears * input.armAnnualStepBps)
-        return (input.annualRateBps + step).coerceAtMost(5000)
+        return if (month < firstAdjustMonth) {
+            input.annualRateBps
+        } else {
+            val adjustmentYears = ((month - firstAdjustMonth) / 12) + 1
+            val step = min(input.armAdjustmentCapBps, adjustmentYears * input.armAnnualStepBps)
+            (input.annualRateBps + step).coerceAtMost(5000)
+        }
     }
 
     private fun computeMonthlyInterestCents(balanceCents: Long, annualRateBps: Int): Long {
@@ -295,69 +332,62 @@ object MortgageAmortizationEngine {
             .toInt()
     }
 
+    private data class RefiNpvParams(
+        val remainingBalanceCents: Long,
+        val currentRateBps: Int,
+        val remainingMonths: Int,
+        val newPrincipalCents: Long,
+        val newRateBps: Int,
+        val newTermMonths: Int,
+        val outOfPocketFeeCents: Long,
+        val discountRateBps: Int,
+    )
+
     private data class NpvComputationResult(
         val breakevenMonth: Int?,
         val netNpvSavingsCents: Long,
         val lifetimeInterestDeltaCents: Long,
     )
 
-    private fun computeRefiNpvAndBreakeven(
-        remainingBalanceCents: Long,
-        currentRateBps: Int,
-        remainingMonths: Int,
-        newPrincipalCents: Long,
-        newRateBps: Int,
-        newTermMonths: Int,
-        outOfPocketFeeCents: Long,
-        discountRateBps: Int,
-    ): NpvComputationResult {
-        val oldMonthlyPI = calculateMonthlyPAndICents(remainingBalanceCents, currentRateBps, remainingMonths)
-        val newMonthlyPI = calculateMonthlyPAndICents(newPrincipalCents, newRateBps, newTermMonths)
-
-        var oldBal = remainingBalanceCents
-        var newBal = newPrincipalCents
+    private fun computeRefiNpvAndBreakeven(params: RefiNpvParams): NpvComputationResult {
+        val oldMonthlyPI = calculateMonthlyPAndICents(
+            params.remainingBalanceCents,
+            params.currentRateBps,
+            params.remainingMonths,
+        )
+        val newMonthlyPI = calculateMonthlyPAndICents(
+            params.newPrincipalCents,
+            params.newRateBps,
+            params.newTermMonths,
+        )
+        var oldBal = params.remainingBalanceCents
+        var newBal = params.newPrincipalCents
         var oldTotalInterest = 0L
         var newTotalInterest = 0L
-
-        val monthlyDiscount = discountRateBps.toDouble() / 120_000.0
-        var cumulativeNpvCashSavings = -outOfPocketFeeCents.toDouble()
+        val monthlyDiscount = params.discountRateBps.toDouble() / 120_000.0
+        var cumulativeNpvCashSavings = -params.outOfPocketFeeCents.toDouble()
         var breakevenMonth: Int? = null
-        val horizon = max(remainingMonths, newTermMonths)
+        val horizon = max(params.remainingMonths, params.newTermMonths)
 
         for (month in 1..horizon) {
-            val oldPaymentThisMonth = if (oldBal > 0L) {
-                val oldInterest = computeMonthlyInterestCents(oldBal, currentRateBps)
-                val oldPrincipal = min(oldBal, max(0L, oldMonthlyPI - oldInterest))
-                oldBal -= oldPrincipal
-                oldTotalInterest += oldInterest
-                oldInterest + oldPrincipal
-            } else {
-                0L
-            }
+            val oldInterest = if (oldBal > 0L) computeMonthlyInterestCents(oldBal, params.currentRateBps) else 0L
+            val oldPrincipal = if (oldBal > 0L) min(oldBal, max(0L, oldMonthlyPI - oldInterest)) else 0L
+            oldBal -= oldPrincipal
+            oldTotalInterest += oldInterest
 
-            val newPaymentThisMonth = if (newBal > 0L) {
-                val newInterest = computeMonthlyInterestCents(newBal, newRateBps)
-                val newPrincipal = min(newBal, max(0L, newMonthlyPI - newInterest))
-                newBal -= newPrincipal
-                newTotalInterest += newInterest
-                newInterest + newPrincipal
-            } else {
-                0L
-            }
+            val newInterest = if (newBal > 0L) computeMonthlyInterestCents(newBal, params.newRateBps) else 0L
+            val newPrincipal = if (newBal > 0L) min(newBal, max(0L, newMonthlyPI - newInterest)) else 0L
+            newBal -= newPrincipal
+            newTotalInterest += newInterest
 
-            val monthlyCashDelta = (oldPaymentThisMonth - newPaymentThisMonth).toDouble()
+            val delta = ((oldInterest + oldPrincipal) - (newInterest + newPrincipal)).toDouble()
             val discountFactor = Math.pow(1.0 + monthlyDiscount, month.toDouble())
-            cumulativeNpvCashSavings += monthlyCashDelta / discountFactor
-
+            cumulativeNpvCashSavings += delta / discountFactor
             if (breakevenMonth == null && cumulativeNpvCashSavings >= 0.0) {
-                // Include equity difference at this month so rolled costs don't give false instant breakeven
                 val equityAdjusted = cumulativeNpvCashSavings + (oldBal - newBal).toDouble() / discountFactor
-                if (equityAdjusted >= 0.0) {
-                    breakevenMonth = month
-                }
+                if (equityAdjusted >= 0.0) breakevenMonth = month
             }
         }
-
         return NpvComputationResult(
             breakevenMonth = breakevenMonth,
             netNpvSavingsCents = Math.round(cumulativeNpvCashSavings),

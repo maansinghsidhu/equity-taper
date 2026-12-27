@@ -1,6 +1,7 @@
 package com.northfield.equitytaper.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -59,13 +61,14 @@ fun BlueprintTelemetryCard(
     val currency = remember {
         NumberFormat.getCurrencyInstance(Locale.US).apply { maximumFractionDigits = 0 }
     }
-    val inspectedRow = summary.rows.getOrNull((inspectedMonth - 1).coerceIn(0, summary.rows.lastIndex.coerceAtLeast(0)))
+    val safeIndex = (inspectedMonth - 1).coerceIn(0, summary.rows.lastIndex.coerceAtLeast(0))
+    val inspectedRow = summary.rows.getOrNull(safeIndex)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             FlowRow(
@@ -92,17 +95,13 @@ fun BlueprintTelemetryCard(
                     tag = "telemetry_payoff_horizon",
                 )
             }
-
             Spacer(modifier = Modifier.height(10.dp))
-
             SynchronizedAmortizationCanvas(
                 summary = summary,
                 inspectedMonth = inspectedMonth,
                 onScrubMonth = onScrubMonth,
             )
-
             Spacer(modifier = Modifier.height(8.dp))
-
             if (inspectedRow != null) {
                 InspectedMonthStrip(row = inspectedRow, currency = currency)
             }
@@ -114,7 +113,7 @@ fun BlueprintTelemetryCard(
 private fun MetricReadout(
     label: String,
     value: String,
-    accentColor: androidx.compose.ui.graphics.Color,
+    accentColor: Color,
     tag: String,
 ) {
     Column(modifier = Modifier.testTag(tag)) {
@@ -142,20 +141,14 @@ fun SynchronizedAmortizationCanvas(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    val totalMonths = summary.baselineRows.size.coerceAtLeast(1)
     var lastYearTick by remember { mutableIntStateOf(inspectedMonth / 12) }
-
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val brassColor = MaterialTheme.colorScheme.secondary
-    val verdigrisColor = MaterialTheme.colorScheme.tertiary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val baselineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
     val surfaceBg = MaterialTheme.colorScheme.surfaceContainerLowest
 
     val updateMonthFromX = { x: Float, width: Float ->
         val fraction = (x / width.coerceAtLeast(1f)).coerceIn(0f, 1f)
-        val month = (1 + (fraction * (summary.rows.size.coerceAtLeast(1) - 1)).roundToInt())
-            .coerceIn(1, summary.rows.size.coerceAtLeast(1))
+        val count = summary.rows.size.coerceAtLeast(1)
+        val month = (1 + (fraction * (count - 1)).roundToInt()).coerceIn(1, count)
         val newYearTick = month / 12
         if (newYearTick != lastYearTick) {
             lastYearTick = newYearTick
@@ -175,9 +168,7 @@ fun SynchronizedAmortizationCanvas(
                 contentDescription = "Synchronized amortization curve scrubber at month $inspectedMonth"
             }
             .pointerInput(summary.rows.size) {
-                detectTapGestures { offset ->
-                    updateMonthFromX(offset.x, size.width.toFloat())
-                }
+                detectTapGestures { offset -> updateMonthFromX(offset.x, size.width.toFloat()) }
             }
             .pointerInput(summary.rows.size) {
                 detectHorizontalDragGestures { change, _ ->
@@ -186,75 +177,70 @@ fun SynchronizedAmortizationCanvas(
                 }
             },
     ) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(172.dp)
-                .padding(horizontal = 10.dp, vertical = 12.dp),
-        ) {
-            drawBlueprintGrid(gridColor)
-
-            val maxBalance = (summary.baselineRows.firstOrNull()?.beginningBalanceCents ?: 1L)
-                .coerceAtLeast(1L)
-                .toFloat()
-
-            if (summary.baselineRows.isNotEmpty() && summary.rows.isNotEmpty()) {
-                drawSavingsEnvelope(
-                    baseline = summary.baselineRows,
-                    accelerated = summary.rows,
-                    totalMonths = totalMonths,
-                    maxBalance = maxBalance,
-                    envelopeColor = brassColor.copy(alpha = 0.16f),
-                )
-                drawBalanceCurve(
-                    rows = summary.baselineRows,
-                    totalMonths = totalMonths,
-                    maxBalance = maxBalance,
-                    color = baselineColor,
-                    dashed = true,
-                )
-                drawBalanceCurve(
-                    rows = summary.rows,
-                    totalMonths = totalMonths,
-                    maxBalance = maxBalance,
-                    color = primaryColor,
-                    dashed = false,
-                )
-                drawMilestones(
-                    summary = summary,
-                    totalMonths = totalMonths,
-                    verdigrisColor = verdigrisColor,
-                    brassColor = brassColor,
-                )
-            }
-
-            val scrubFraction = ((inspectedMonth - 1).toFloat() / (totalMonths - 1).coerceAtLeast(1))
-                .coerceIn(0f, 1f)
-            val scrubX = scrubFraction * size.width
-            drawLine(
-                color = brassColor,
-                start = Offset(scrubX, 0f),
-                end = Offset(scrubX, size.height),
-                strokeWidth = 2.dp.toPx(),
-            )
-            drawCircle(
-                color = brassColor,
-                radius = 5.5.dp.toPx(),
-                center = Offset(scrubX, 8.dp.toPx()),
-            )
-        }
+        CanvasPlotArea(summary = summary, inspectedMonth = inspectedMonth)
     }
 }
 
-private fun DrawScope.drawBlueprintGrid(gridColor: androidx.compose.ui.graphics.Color) {
-    val rows = 4
-    val cols = 6
-    for (r in 1 until rows) {
-        val y = size.height * r / rows
+@Composable
+private fun CanvasPlotArea(
+    summary: AmortizationSummary,
+    inspectedMonth: Int,
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val brassColor = MaterialTheme.colorScheme.secondary
+    val verdigrisColor = MaterialTheme.colorScheme.tertiary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val baselineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+    val totalMonths = summary.baselineRows.size.coerceAtLeast(1)
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(172.dp)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+    ) {
+        drawBlueprintGrid(gridColor)
+        val maxBalance = (summary.baselineRows.firstOrNull()?.beginningBalanceCents ?: 1L)
+            .coerceAtLeast(1L)
+            .toFloat()
+
+        if (summary.baselineRows.isNotEmpty() && summary.rows.isNotEmpty()) {
+            drawSavingsEnvelope(
+                baseline = summary.baselineRows,
+                accelerated = summary.rows,
+                totalMonths = totalMonths,
+                maxBalance = maxBalance,
+                envelopeColor = brassColor.copy(alpha = 0.16f),
+            )
+            drawBalanceCurve(summary.baselineRows, totalMonths, maxBalance, baselineColor, dashed = true)
+            drawBalanceCurve(summary.rows, totalMonths, maxBalance, primaryColor, dashed = false)
+            drawMilestones(summary, totalMonths, verdigrisColor, brassColor)
+        }
+
+        val scrubFraction = ((inspectedMonth - 1).toFloat() / (totalMonths - 1).coerceAtLeast(1))
+            .coerceIn(0f, 1f)
+        val scrubX = scrubFraction * size.width
+        drawLine(
+            color = brassColor,
+            start = Offset(scrubX, 0f),
+            end = Offset(scrubX, size.height),
+            strokeWidth = 2.dp.toPx(),
+        )
+        drawCircle(
+            color = brassColor,
+            radius = 5.5.dp.toPx(),
+            center = Offset(scrubX, 8.dp.toPx()),
+        )
+    }
+}
+
+private fun DrawScope.drawBlueprintGrid(gridColor: Color) {
+    for (r in 1 until 4) {
+        val y = size.height * r / 4
         drawLine(gridColor.copy(alpha = 0.5f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
     }
-    for (c in 1 until cols) {
-        val x = size.width * c / cols
+    for (c in 1 until 6) {
+        val x = size.width * c / 6
         drawLine(gridColor.copy(alpha = 0.5f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
     }
 }
@@ -263,7 +249,7 @@ private fun DrawScope.drawBalanceCurve(
     rows: List<AmortizationRow>,
     totalMonths: Int,
     maxBalance: Float,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
     dashed: Boolean,
 ) {
     val path = Path()
@@ -286,7 +272,7 @@ private fun DrawScope.drawSavingsEnvelope(
     accelerated: List<AmortizationRow>,
     totalMonths: Int,
     maxBalance: Float,
-    envelopeColor: androidx.compose.ui.graphics.Color,
+    envelopeColor: Color,
 ) {
     val denom = (totalMonths - 1).coerceAtLeast(1).toFloat()
     val path = Path()
@@ -308,8 +294,8 @@ private fun DrawScope.drawSavingsEnvelope(
 private fun DrawScope.drawMilestones(
     summary: AmortizationSummary,
     totalMonths: Int,
-    verdigrisColor: androidx.compose.ui.graphics.Color,
-    brassColor: androidx.compose.ui.graphics.Color,
+    verdigrisColor: Color,
+    brassColor: Color,
 ) {
     val denom = (totalMonths - 1).coerceAtLeast(1).toFloat()
     summary.pmiDroppedMonth?.let { m ->
@@ -332,7 +318,6 @@ private fun DrawScope.drawMilestones(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InspectedMonthStrip(
     row: AmortizationRow,

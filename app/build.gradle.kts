@@ -13,11 +13,12 @@ if (file("google-services.json").exists()) {
 }
 
 val keystorePropsFile = rootProject.file("keystore.properties")
-val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) {
-        keystorePropsFile.inputStream().use { load(it) }
+val keystoreProps =
+    Properties().apply {
+        if (keystorePropsFile.exists()) {
+            keystorePropsFile.inputStream().use { load(it) }
+        }
     }
-}
 
 android {
     namespace = "com.northfield.equitytaper"
@@ -44,12 +45,13 @@ android {
             val envAlias = System.getenv("PLAY_KEY_ALIAS")
             val envKeyPassword = System.getenv("PLAY_KEY_PASSWORD")
 
-            val resolvedFile = when {
-                !envPath.isNullOrBlank() -> file(envPath)
-                keystoreProps.getProperty("storeFile") != null ->
-                    rootProject.file(keystoreProps.getProperty("storeFile"))
-                else -> null
-            }
+            val resolvedFile =
+                when {
+                    !envPath.isNullOrBlank() -> file(envPath)
+                    keystoreProps.getProperty("storeFile") != null ->
+                        rootProject.file(keystoreProps.getProperty("storeFile"))
+                    else -> null
+                }
 
             if (resolvedFile != null && resolvedFile.exists()) {
                 storeFile = resolvedFile
@@ -103,11 +105,12 @@ android {
 
     packaging {
         resources {
-            excludes += setOf(
-                "/META-INF/{AL2.0,LGPL2.1}",
-                "/META-INF/INDEX.LIST",
-                "/META-INF/DEPENDENCIES",
-            )
+            excludes +=
+                setOf(
+                    "/META-INF/{AL2.0,LGPL2.1}",
+                    "/META-INF/INDEX.LIST",
+                    "/META-INF/DEPENDENCIES",
+                )
         }
     }
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.northfield.equitytaper.domain.model.AmortizationSummary
+import com.northfield.equitytaper.domain.model.LumpSumCurtailment
 import com.northfield.equitytaper.domain.model.MortgageInput
 import com.northfield.equitytaper.domain.model.PaymentCadence
 import com.northfield.equitytaper.ui.theme.TabularTelemetryStyle
@@ -39,7 +40,6 @@ import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToLong
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CurtailmentWorkbenchPane(
     loan: MortgageInput,
@@ -72,7 +72,6 @@ fun CurtailmentWorkbenchPane(
             onExtraMonthlyCommit = onExtraMonthlyCommit,
             onCadenceChange = onCadenceChange,
         )
-
         LumpSumRecastCard(
             loan = loan,
             summary = summary,
@@ -84,7 +83,6 @@ fun CurtailmentWorkbenchPane(
             onApplyLumpSum = onApplyLumpSum,
             onRemoveLumpSum = onRemoveLumpSum,
         )
-
         PmiDropOffCard(loan = loan, summary = summary, currency = currency)
     }
 }
@@ -109,10 +107,7 @@ private fun ExtraPrincipalCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "Extra Monthly Principal",
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Text("Extra Monthly Principal", style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = "${currency.format(loan.extraMonthlyCents / 100.0)}/mo",
                     style = MaterialTheme.typography.titleMedium.merge(TabularTelemetryStyle),
@@ -122,8 +117,7 @@ private fun ExtraPrincipalCard(
             Slider(
                 value = (loan.extraMonthlyCents / 100f).coerceIn(0f, 3000f),
                 onValueChange = { dollars ->
-                    val stepped = ((dollars / 25f).roundToLong() * 25L) * 100L
-                    onExtraMonthlyChange(stepped)
+                    onExtraMonthlyChange(((dollars / 25f).roundToLong() * 25L) * 100L)
                 },
                 onValueChangeFinished = onExtraMonthlyCommit,
                 valueRange = 0f..3000f,
@@ -172,66 +166,14 @@ private fun LumpSumRecastCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Lump-Sum & Recast Simulator", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = currency.format(lumpSumDraftCents / 100.0),
-                    style = MaterialTheme.typography.titleMedium.merge(TabularTelemetryStyle),
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
-            Slider(
-                value = (lumpSumDraftCents / 100f).coerceIn(0f, 100_000f),
-                onValueChange = { dollars ->
-                    val stepped = ((dollars / 1000f).roundToLong() * 1000L) * 100L
-                    onLumpSumDraftChange(stepped, null, null)
-                },
-                valueRange = 0f..100_000f,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("slider_lump_sum"),
+            LumpSumSlidersBlock(
+                termMonths = loan.termMonths,
+                lumpSumDraftCents = lumpSumDraftCents,
+                lumpSumMonthDraft = lumpSumMonthDraft,
+                lumpSumRecastDraft = lumpSumRecastDraft,
+                currency = currency,
+                onLumpSumDraftChange = onLumpSumDraftChange,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Apply at Month $lumpSumMonthDraft", style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    text = "Yr ${(lumpSumMonthDraft - 1) / 12 + 1}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Slider(
-                value = lumpSumMonthDraft.toFloat(),
-                onValueChange = { onLumpSumDraftChange(null, it.toInt().coerceAtLeast(1), null) },
-                valueRange = 1f..loan.termMonths.toFloat().coerceAtLeast(12f),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Recast Monthly P&I", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = "Re-amortize required payment across remaining term",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = lumpSumRecastDraft,
-                    onCheckedChange = { onLumpSumDraftChange(null, null, it) },
-                    modifier = Modifier.testTag("switch_recast_payment"),
-                )
-            }
             Spacer(modifier = Modifier.height(8.dp))
             Button(
                 onClick = onApplyLumpSum,
@@ -242,38 +184,121 @@ private fun LumpSumRecastCard(
             ) {
                 Text("Apply Lump-Sum Event")
             }
+            LumpSumAppliedList(
+                summary = summary,
+                lumpSums = loan.lumpSums,
+                currency = currency,
+                onRemoveLumpSum = onRemoveLumpSum,
+            )
+        }
+    }
+}
 
-            summary.recastMonthlyPAndICents?.let { recastPI ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Recast P&I: ${currency.format(recastPI / 100.0)}/mo " +
-                        "(down from ${currency.format(summary.baselineMonthlyPAndICents / 100.0)})",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
+@Composable
+private fun LumpSumSlidersBlock(
+    termMonths: Int,
+    lumpSumDraftCents: Long,
+    lumpSumMonthDraft: Int,
+    lumpSumRecastDraft: Boolean,
+    currency: NumberFormat,
+    onLumpSumDraftChange: (Long?, Int?, Boolean?) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Lump-Sum & Recast Simulator", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = currency.format(lumpSumDraftCents / 100.0),
+            style = MaterialTheme.typography.titleMedium.merge(TabularTelemetryStyle),
+            color = MaterialTheme.colorScheme.secondary,
+        )
+    }
+    Slider(
+        value = (lumpSumDraftCents / 100f).coerceIn(0f, 100_000f),
+        onValueChange = { dollars ->
+            onLumpSumDraftChange(((dollars / 1000f).roundToLong() * 1000L) * 100L, null, null)
+        },
+        valueRange = 0f..100_000f,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("slider_lump_sum"),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Apply at Month $lumpSumMonthDraft", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = "Yr ${(lumpSumMonthDraft - 1) / 12 + 1}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Slider(
+        value = lumpSumMonthDraft.toFloat(),
+        onValueChange = { onLumpSumDraftChange(null, it.toInt().coerceAtLeast(1), null) },
+        valueRange = 1f..termMonths.toFloat().coerceAtLeast(12f),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Recast Monthly P&I", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = "Re-amortize required payment across remaining term",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = lumpSumRecastDraft,
+            onCheckedChange = { onLumpSumDraftChange(null, null, it) },
+            modifier = Modifier.testTag("switch_recast_payment"),
+        )
+    }
+}
 
-            loan.lumpSums.forEach { event ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "Mo ${event.monthIndex}: ${currency.format(event.amountCents / 100.0)}" +
-                            if (event.recastPayment) " (Recast)" else "",
-                        style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle),
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(
-                        onClick = { onRemoveLumpSum(event.id) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Remove lump-sum event")
-                    }
-                }
+@Composable
+private fun LumpSumAppliedList(
+    summary: AmortizationSummary,
+    lumpSums: List<LumpSumCurtailment>,
+    currency: NumberFormat,
+    onRemoveLumpSum: (String) -> Unit,
+) {
+    summary.recastMonthlyPAndICents?.let { recastPI ->
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Recast P&I: ${currency.format(recastPI / 100.0)}/mo " +
+                "(down from ${currency.format(summary.baselineMonthlyPAndICents / 100.0)})",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+    }
+    lumpSums.forEach { event ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "Mo ${event.monthIndex}: ${currency.format(event.amountCents / 100.0)}" +
+                    if (event.recastPayment) " (Recast)" else "",
+                style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle),
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = { onRemoveLumpSum(event.id) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Icon(Icons.Default.DeleteOutline, contentDescription = "Remove lump-sum event")
             }
         }
     }

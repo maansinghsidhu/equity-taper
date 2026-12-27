@@ -151,15 +151,16 @@ class ClosingDisclosureParserRepository(
         return match.groupValues[1].toDoubleOrNull()?.let { (it * 100.0).roundToInt() }
     }
 
-    private fun extractTermMonths(text: String): Int? {
-        Regex("(\\d{1,2})\\s*(?:year|yr)s?", RegexOption.IGNORE_CASE).find(text)?.let {
-            return it.groupValues[1].toIntOrNull()?.times(12)
-        }
-        Regex("(\\d{2,3})\\s*months?", RegexOption.IGNORE_CASE).find(text)?.let {
-            return it.groupValues[1].toIntOrNull()
-        }
-        return null
-    }
+    private fun extractTermMonths(text: String): Int? =
+        Regex("(\\d{1,2})\\s*(?:year|yr)s?", RegexOption.IGNORE_CASE).find(text)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toIntOrNull()
+            ?.times(12)
+            ?: Regex("(\\d{2,3})\\s*months?", RegexOption.IGNORE_CASE).find(text)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.toIntOrNull()
 
     companion object {
         const val SAMPLE_CLOSING_DISCLOSURE_TEXT =

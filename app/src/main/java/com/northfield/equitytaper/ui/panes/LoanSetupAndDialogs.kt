@@ -100,85 +100,100 @@ fun LoanPortfolioPane(
                 Text(" New Loan", modifier = Modifier.padding(start = 4.dp))
             }
         }
-
         loans.forEach { loan ->
-            val selected = loan.id == activeLoanId
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
-                border = BorderStroke(
-                    width = if (selected) 1.5.dp else 1.dp,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant
-                    },
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelectLoan(loan.id) },
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(loan.name, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = "${currency.format(loan.principalCents / 100.0)} · " +
-                                "${loan.annualRateBps / 100.0}% · ${loan.termMonths / 12}y · " +
-                                loan.rateType.name,
-                            style = MaterialTheme.typography.bodySmall.merge(TabularTelemetryStyle),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (selected) {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = "Active loan",
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    IconButton(
-                        onClick = { pendingDeleteLoan = loan },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete loan")
-                    }
-                }
-            }
+            LoanRowCard(
+                loan = loan,
+                selected = loan.id == activeLoanId,
+                currency = currency,
+                onSelect = { onSelectLoan(loan.id) },
+                onRequestDelete = { pendingDeleteLoan = loan },
+            )
         }
     }
 
     pendingDeleteLoan?.let { loan ->
-        AlertDialog(
-            onDismissRequest = { pendingDeleteLoan = null },
-            title = { Text("Delete \"${loan.name}\"?") },
-            text = { Text("This removes the local loan schedule and its refinance quotes.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDeleteLoan(loan.id)
-                        pendingDeleteLoan = null
-                    },
-                ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
+        ConfirmDeleteLoanDialog(
+            loanName = loan.name,
+            onConfirm = {
+                onDeleteLoan(loan.id)
+                pendingDeleteLoan = null
             },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteLoan = null }) {
-                    Text("Cancel")
-                }
-            },
+            onDismiss = { pendingDeleteLoan = null },
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LoanRowCard(
+    loan: MortgageInput,
+    selected: Boolean,
+    currency: NumberFormat,
+    onSelect: () -> Unit,
+    onRequestDelete: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(loan.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "${currency.format(loan.principalCents / 100.0)} · " +
+                        "${loan.annualRateBps / 100.0}% · ${loan.termMonths / 12}y · ${loan.rateType.name}",
+                    style = MaterialTheme.typography.bodySmall.merge(TabularTelemetryStyle),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = "Active loan",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            IconButton(onClick = onRequestDelete, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete loan")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConfirmDeleteLoanDialog(
+    loanName: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete \"$loanName\"?") },
+        text = { Text("This removes the local loan schedule and its refinance quotes.") },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Delete", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
 @Composable
 fun CreateLoanDialog(
     onDismiss: () -> Unit,
@@ -192,95 +207,42 @@ fun CreateLoanDialog(
     var pmiText by remember { mutableStateOf("160") }
     var rateType by remember { mutableStateOf(RateType.FIXED) }
 
-    val principalVal = principalText.toDoubleOrNull()
-    val homeVal = homeValueText.toDoubleOrNull()
-    val rateVal = rateText.toDoubleOrNull()
-    val termYears = termYearsText.toIntOrNull()
-    val isValid = name.isNotBlank() &&
-        principalVal != null && principalVal > 0.0 &&
-        homeVal != null && homeVal > 0.0 &&
-        rateVal != null && rateVal >= 0.0 && rateVal <= 50.0 &&
-        termYears != null && termYears in 1..50
+    val parsedLoan = buildValidatedLoan(
+        name = name,
+        principalText = principalText,
+        homeValueText = homeValueText,
+        rateText = rateText,
+        termYearsText = termYearsText,
+        pmiText = pmiText,
+        rateType = rateType,
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create Mortgage Schedule") },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Loan Label") },
-                    singleLine = true,
-                    modifier = Modifier.testTag("input_loan_name"),
-                )
-                OutlinedTextField(
-                    value = principalText,
-                    onValueChange = { principalText = it },
-                    label = { Text("Loan Principal ($)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.testTag("input_loan_principal"),
-                )
-                OutlinedTextField(
-                    value = homeValueText,
-                    onValueChange = { homeValueText = it },
-                    label = { Text("Home Value ($)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = rateText,
-                    onValueChange = { rateText = it },
-                    label = { Text("Interest Rate (%)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.testTag("input_loan_rate"),
-                )
-                OutlinedTextField(
-                    value = termYearsText,
-                    onValueChange = { termYearsText = it },
-                    label = { Text("Term (Years)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = pmiText,
-                    onValueChange = { pmiText = it },
-                    label = { Text("Monthly PMI ($)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RateType.entries.forEach { rt ->
-                        FilterChip(
-                            selected = rateType == rt,
-                            onClick = { rateType = rt },
-                            label = { Text(rt.name) },
-                        )
-                    }
-                }
-            }
+            CreateLoanFieldsColumn(
+                name = name,
+                onNameChange = { name = it },
+                principalText = principalText,
+                onPrincipalChange = { principalText = it },
+                homeValueText = homeValueText,
+                onHomeValueChange = { homeValueText = it },
+                rateText = rateText,
+                onRateChange = { rateText = it },
+                termYearsText = termYearsText,
+                onTermYearsChange = { termYearsText = it },
+                pmiText = pmiText,
+                onPmiChange = { pmiText = it },
+                rateType = rateType,
+                onRateTypeChange = { rateType = it },
+            )
         },
         confirmButton = {
             Button(
-                enabled = isValid,
+                enabled = parsedLoan != null,
                 onClick = {
-                    val loan = MortgageInput(
-                        id = UUID.randomUUID().toString(),
-                        name = name.trim(),
-                        principalCents = ((principalVal ?: 0.0) * 100.0).roundToLong(),
-                        homeValueCents = ((homeVal ?: 0.0) * 100.0).roundToLong(),
-                        annualRateBps = ((rateVal ?: 0.0) * 100.0).roundToInt(),
-                        termMonths = (termYears ?: 30) * 12,
-                        rateType = rateType,
-                        pmiMonthlyCents = ((pmiText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong(),
-                        pmiAutoDrop = true,
-                    )
-                    onCreate(loan)
+                    parsedLoan?.let(onCreate)
                     onDismiss()
                 },
                 modifier = Modifier.testTag("button_confirm_create_loan"),
@@ -288,10 +250,116 @@ fun CreateLoanDialog(
                 Text("Save Loan")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CreateLoanFieldsColumn(
+    name: String,
+    onNameChange: (String) -> Unit,
+    principalText: String,
+    onPrincipalChange: (String) -> Unit,
+    homeValueText: String,
+    onHomeValueChange: (String) -> Unit,
+    rateText: String,
+    onRateChange: (String) -> Unit,
+    termYearsText: String,
+    onTermYearsChange: (String) -> Unit,
+    pmiText: String,
+    onPmiChange: (String) -> Unit,
+    rateType: RateType,
+    onRateTypeChange: (RateType) -> Unit,
+) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text("Loan Label") },
+            singleLine = true,
+            modifier = Modifier.testTag("input_loan_name"),
+        )
+        OutlinedTextField(
+            value = principalText,
+            onValueChange = onPrincipalChange,
+            label = { Text("Loan Principal ($)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.testTag("input_loan_principal"),
+        )
+        OutlinedTextField(
+            value = homeValueText,
+            onValueChange = onHomeValueChange,
+            label = { Text("Home Value ($)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = rateText,
+            onValueChange = onRateChange,
+            label = { Text("Interest Rate (%)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.testTag("input_loan_rate"),
+        )
+        OutlinedTextField(
+            value = termYearsText,
+            onValueChange = onTermYearsChange,
+            label = { Text("Term (Years)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = pmiText,
+            onValueChange = onPmiChange,
+            label = { Text("Monthly PMI ($)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            RateType.entries.forEach { rt ->
+                FilterChip(
+                    selected = rateType == rt,
+                    onClick = { onRateTypeChange(rt) },
+                    label = { Text(rt.name) },
+                )
+            }
+        }
+    }
+}
+
+private fun buildValidatedLoan(
+    name: String,
+    principalText: String,
+    homeValueText: String,
+    rateText: String,
+    termYearsText: String,
+    pmiText: String,
+    rateType: RateType,
+): MortgageInput? {
+    val p = principalText.toDoubleOrNull()?.takeIf { it > 0.0 }
+    val h = homeValueText.toDoubleOrNull()?.takeIf { it > 0.0 }
+    val r = rateText.toDoubleOrNull()?.takeIf { it in 0.0..50.0 }
+    val y = termYearsText.toIntOrNull()?.takeIf { it in 1..50 }
+    return if (name.isNotBlank() && p != null && h != null && r != null && y != null) {
+        MortgageInput(
+            id = UUID.randomUUID().toString(),
+            name = name.trim(),
+            principalCents = (p * 100.0).roundToLong(),
+            homeValueCents = (h * 100.0).roundToLong(),
+            annualRateBps = (r * 100.0).roundToInt(),
+            termMonths = y * 12,
+            rateType = rateType,
+            pmiMonthlyCents = ((pmiText.toDoubleOrNull() ?: 0.0) * 100.0).roundToLong(),
+            pmiAutoDrop = true,
+        )
+    } else {
+        null
+    }
 }
 
 @Composable
@@ -306,81 +374,32 @@ fun AddRefiScenarioDialog(
     var pointsText by remember { mutableStateOf("0.50") }
     var rollCosts by remember { mutableStateOf(false) }
 
-    val rateVal = rateText.toDoubleOrNull()
-    val termYears = termYearsText.toIntOrNull()
-    val closingVal = closingText.toDoubleOrNull()
-    val isValid = lender.isNotBlank() &&
-        rateVal != null && rateVal in 0.0..50.0 &&
-        termYears != null && termYears in 1..40 &&
-        closingVal != null && closingVal >= 0.0
+    val validated = buildValidatedRefi(lender, rateText, termYearsText, closingText, pointsText, rollCosts)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Refinance Quote") },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = lender,
-                    onValueChange = { lender = it },
-                    label = { Text("Lender / Product") },
-                    singleLine = true,
-                    modifier = Modifier.testTag("input_refi_lender"),
-                )
-                OutlinedTextField(
-                    value = rateText,
-                    onValueChange = { rateText = it },
-                    label = { Text("New Rate (%)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = termYearsText,
-                    onValueChange = { termYearsText = it },
-                    label = { Text("New Term (Years)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = closingText,
-                    onValueChange = { closingText = it },
-                    label = { Text("Closing Costs ($)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = pointsText,
-                    onValueChange = { pointsText = it },
-                    label = { Text("Discount Points (%)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Roll closing costs into loan")
-                    Switch(checked = rollCosts, onCheckedChange = { rollCosts = it })
-                }
-            }
+            AddRefiFieldsColumn(
+                lender = lender,
+                onLenderChange = { lender = it },
+                rateText = rateText,
+                onRateChange = { rateText = it },
+                termYearsText = termYearsText,
+                onTermYearsChange = { termYearsText = it },
+                closingText = closingText,
+                onClosingChange = { closingText = it },
+                pointsText = pointsText,
+                onPointsChange = { pointsText = it },
+                rollCosts = rollCosts,
+                onRollCostsChange = { rollCosts = it },
+            )
         },
         confirmButton = {
             Button(
-                enabled = isValid,
+                enabled = validated != null,
                 onClick = {
-                    val scenario = RefiScenarioInput(
-                        id = UUID.randomUUID().toString(),
-                        lenderName = lender.trim(),
-                        newRateBps = ((rateVal ?: 0.0) * 100.0).roundToInt(),
-                        newTermMonths = (termYears ?: 20) * 12,
-                        closingCostsCents = ((closingVal ?: 0.0) * 100.0).roundToLong(),
-                        discountPointsBps = ((pointsText.toDoubleOrNull() ?: 0.0) * 100.0).roundToInt(),
-                        rollClosingCostsIntoLoan = rollCosts,
-                    )
-                    onCreate(scenario)
+                    validated?.let(onCreate)
                     onDismiss()
                 },
                 modifier = Modifier.testTag("button_confirm_add_refi"),
@@ -388,10 +407,99 @@ fun AddRefiScenarioDialog(
                 Text("Add Quote")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+@Composable
+private fun AddRefiFieldsColumn(
+    lender: String,
+    onLenderChange: (String) -> Unit,
+    rateText: String,
+    onRateChange: (String) -> Unit,
+    termYearsText: String,
+    onTermYearsChange: (String) -> Unit,
+    closingText: String,
+    onClosingChange: (String) -> Unit,
+    pointsText: String,
+    onPointsChange: (String) -> Unit,
+    rollCosts: Boolean,
+    onRollCostsChange: (Boolean) -> Unit,
+) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = lender,
+            onValueChange = onLenderChange,
+            label = { Text("Lender / Product") },
+            singleLine = true,
+            modifier = Modifier.testTag("input_refi_lender"),
+        )
+        OutlinedTextField(
+            value = rateText,
+            onValueChange = onRateChange,
+            label = { Text("New Rate (%)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = termYearsText,
+            onValueChange = onTermYearsChange,
+            label = { Text("New Term (Years)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = closingText,
+            onValueChange = onClosingChange,
+            label = { Text("Closing Costs ($)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = pointsText,
+            onValueChange = onPointsChange,
+            label = { Text("Discount Points (%)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Roll closing costs into loan")
+            Switch(checked = rollCosts, onCheckedChange = onRollCostsChange)
+        }
+    }
+}
+
+private fun buildValidatedRefi(
+    lender: String,
+    rateText: String,
+    termYearsText: String,
+    closingText: String,
+    pointsText: String,
+    rollCosts: Boolean,
+): RefiScenarioInput? {
+    val r = rateText.toDoubleOrNull()?.takeIf { it in 0.0..50.0 }
+    val y = termYearsText.toIntOrNull()?.takeIf { it in 1..40 }
+    val c = closingText.toDoubleOrNull()?.takeIf { it >= 0.0 }
+    return if (lender.isNotBlank() && r != null && y != null && c != null) {
+        RefiScenarioInput(
+            id = UUID.randomUUID().toString(),
+            lenderName = lender.trim(),
+            newRateBps = (r * 100.0).roundToInt(),
+            newTermMonths = y * 12,
+            closingCostsCents = (c * 100.0).roundToLong(),
+            discountPointsBps = ((pointsText.toDoubleOrNull() ?: 0.0) * 100.0).roundToInt(),
+            rollClosingCostsIntoLoan = rollCosts,
+        )
+    } else {
+        null
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -403,7 +511,6 @@ fun ProPaywallSheet(
     onRestore: () -> Unit,
 ) {
     val activity = LocalContext.current as? Activity
-
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -419,55 +526,15 @@ fun ProPaywallSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-
             billing.catalog.forEach { item ->
-                val isBestValue = item.plan == ProPlanId.YEARLY
-                val title = when (item.plan) {
-                    ProPlanId.MONTHLY -> "Monthly Pro"
-                    ProPlanId.YEARLY -> "Annual Pro (Best Value)"
-                    ProPlanId.LIFETIME -> "Lifetime Unlock"
-                }
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isBestValue) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    },
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (isBestValue) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
-                    ),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(title, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = item.formattedPrice,
-                                style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle),
-                            )
-                        }
-                        Button(
-                            enabled = activity != null && billing.activeTier != AppTier.PRO,
-                            onClick = { activity?.let { onPurchase(it, item.plan) } },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text(if (billing.activeTier == AppTier.PRO) "Active" else "Select")
-                        }
-                    }
-                }
+                ProPlanCard(
+                    plan = item.plan,
+                    formattedPrice = item.formattedPrice,
+                    isActive = billing.activeTier == AppTier.PRO,
+                    canPurchase = activity != null && billing.activeTier != AppTier.PRO,
+                    onSelect = { activity?.let { onPurchase(it, item.plan) } },
+                )
             }
-
             OutlinedButton(
                 onClick = onRestore,
                 modifier = Modifier
@@ -477,6 +544,50 @@ fun ProPaywallSheet(
                 Text("Restore Google Play Purchases")
             }
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun ProPlanCard(
+    plan: ProPlanId,
+    formattedPrice: String,
+    isActive: Boolean,
+    canPurchase: Boolean,
+    onSelect: () -> Unit,
+) {
+    val isBestValue = plan == ProPlanId.YEARLY
+    val title = when (plan) {
+        ProPlanId.MONTHLY -> "Monthly Pro"
+        ProPlanId.YEARLY -> "Annual Pro (Best Value)"
+        ProPlanId.LIFETIME -> "Lifetime Unlock"
+    }
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (isBestValue) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isBestValue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(formattedPrice, style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle))
+            }
+            Button(enabled = canPurchase, onClick = onSelect, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (isActive) "Active" else "Select")
+            }
         }
     }
 }
@@ -507,92 +618,115 @@ fun SettingsAndSyncSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("Settings, Sync & Backup", style = MaterialTheme.typography.headlineSmall)
-
-            Text("Appearance", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemePreference.entries.forEach { mode ->
-                    FilterChip(
-                        selected = prefs.themePreference == mode,
-                        onClick = { onThemeChange(mode) },
-                        label = { Text(mode.name) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Material You Dynamic Color", style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = prefs.useDynamicColor, onCheckedChange = onDynamicColorChange)
-            }
-
+            AppearanceSettingsBlock(prefs, onThemeChange, onDynamicColorChange)
             HorizontalDivider()
+            CloudSyncSettingsBlock(auth, isPro, isSyncing, onSignInGoogle, onSignOut, onSyncNow)
+            HorizontalDivider()
+            BackupSettingsBlock(onExportJsonBackup, onImportJsonBackup)
+            HorizontalDivider()
+            DebugProPreviewRow(prefs.debugProPreview, onDebugProChange)
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
 
-            Text("Optional Cloud Sync (Tenant + Named Firestore)", style = MaterialTheme.typography.titleSmall)
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppearanceSettingsBlock(
+    prefs: UserPreferencesState,
+    onThemeChange: (ThemePreference) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
+) {
+    Text("Appearance", style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ThemePreference.entries.forEach { mode ->
+            FilterChip(
+                selected = prefs.themePreference == mode,
+                onClick = { onThemeChange(mode) },
+                label = { Text(mode.name) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Material You Dynamic Color", style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = prefs.useDynamicColor, onCheckedChange = onDynamicColorChange)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CloudSyncSettingsBlock(
+    auth: AuthAccountState,
+    isPro: Boolean,
+    isSyncing: Boolean,
+    onSignInGoogle: () -> Unit,
+    onSignOut: () -> Unit,
+    onSyncNow: () -> Unit,
+) {
+    Text("Optional Cloud Sync (Tenant + Named Firestore)", style = MaterialTheme.typography.titleSmall)
+    Text(
+        text = auth.statusNote ?: "Local offline mode active.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (auth.isSignedIn) {
+            OutlinedButton(onClick = onSignOut, modifier = Modifier.heightIn(min = 48.dp)) { Text("Sign Out") }
+        } else {
+            OutlinedButton(onClick = onSignInGoogle, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Google Sign-In")
+            }
+        }
+        Button(onClick = onSyncNow, enabled = !isSyncing, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.Default.CloudSync, contentDescription = null)
+            Text(if (isPro) " Sync Cloud" else " Sync Cloud (Pro)")
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackupSettingsBlock(
+    onExportJsonBackup: () -> Unit,
+    onImportJsonBackup: () -> Unit,
+) {
+    Text("Local JSON Backup", style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onExportJsonBackup, modifier = Modifier.heightIn(min = 48.dp)) { Text("Export JSON") }
+        OutlinedButton(onClick = onImportJsonBackup, modifier = Modifier.heightIn(min = 48.dp)) { Text("Import JSON") }
+    }
+}
+
+@Composable
+private fun DebugProPreviewRow(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Debug / Test Pro Preview", style = MaterialTheme.typography.titleSmall)
             Text(
-                text = auth.statusNote ?: "Local offline mode active.",
+                text = "Preview Pro tools locally when offline or before Play Console billing.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (auth.isSignedIn) {
-                    OutlinedButton(onClick = onSignOut, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Sign Out")
-                    }
-                } else {
-                    OutlinedButton(onClick = onSignInGoogle, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Google Sign-In")
-                    }
-                }
-                Button(
-                    onClick = onSyncNow,
-                    enabled = !isSyncing,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Icon(Icons.Default.CloudSync, contentDescription = null)
-                    Text(if (isPro) " Sync Cloud" else " Sync Cloud (Pro)")
-                }
-            }
-
-            HorizontalDivider()
-
-            Text("Local JSON Backup", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onExportJsonBackup, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Export JSON")
-                }
-                OutlinedButton(onClick = onImportJsonBackup, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Import JSON")
-                }
-            }
-
-            HorizontalDivider()
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Debug / Test Pro Preview", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = "Preview Pro tools locally when offline or before Play Console billing.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = prefs.debugProPreview,
-                    onCheckedChange = onDebugProChange,
-                    modifier = Modifier.testTag("switch_debug_pro_preview"),
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
         }
+        Switch(
+            checked = enabled,
+            onCheckedChange = onToggle,
+            modifier = Modifier.testTag("switch_debug_pro_preview"),
+        )
     }
 }

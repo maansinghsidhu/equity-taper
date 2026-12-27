@@ -326,31 +326,40 @@ class EquityTaperViewModel(
     }
 
     fun exportCsvFile(context: Context): File? {
-        val loan = uiState.value.activeLoan ?: return null
-        val summary = uiState.value.summary ?: return null
-        val csv = CsvAmortizationCodec.exportScheduleCsv(loan.name, summary)
-        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val file = File(dir, "EquityTaper_Schedule.csv")
-        file.writeText(csv, Charsets.UTF_8)
-        overlay.value = overlay.value.copy(statusMessage = "Exported ${summary.rows.size}-month CSV.")
-        return file
+        val loan = uiState.value.activeLoan
+        val summary = uiState.value.summary
+        return if (loan != null && summary != null) {
+            val csv = CsvAmortizationCodec.exportScheduleCsv(loan.name, summary)
+            val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val file = File(dir, "EquityTaper_Schedule.csv")
+            file.writeText(csv, Charsets.UTF_8)
+            overlay.value = overlay.value.copy(statusMessage = "Exported ${summary.rows.size}-month CSV.")
+            file
+        } else {
+            null
+        }
     }
 
     fun exportPdfReport(context: Context): File? {
-        if (!uiState.value.isPro) {
-            overlay.value = overlay.value.copy(showPaywallSheet = true)
-            return null
+        val loan = uiState.value.activeLoan
+        val summary = uiState.value.summary
+        return when {
+            !uiState.value.isPro -> {
+                overlay.value = overlay.value.copy(showPaywallSheet = true)
+                null
+            }
+            loan == null || summary == null -> null
+            else -> {
+                val file = PdfReportExporter.generateBrandedReport(
+                    context = context,
+                    loan = loan,
+                    summary = summary,
+                    refiEvaluations = uiState.value.refiEvaluations,
+                )
+                overlay.value = overlay.value.copy(statusMessage = "Generated Branded PDF Dossier.")
+                file
+            }
         }
-        val loan = uiState.value.activeLoan ?: return null
-        val summary = uiState.value.summary ?: return null
-        val file = PdfReportExporter.generateBrandedReport(
-            context = context,
-            loan = loan,
-            summary = summary,
-            refiEvaluations = uiState.value.refiEvaluations,
-        )
-        overlay.value = overlay.value.copy(statusMessage = "Generated Branded PDF Dossier.")
-        return file
     }
 
     suspend fun exportBackupJsonString(): String = withContext(Dispatchers.IO) {

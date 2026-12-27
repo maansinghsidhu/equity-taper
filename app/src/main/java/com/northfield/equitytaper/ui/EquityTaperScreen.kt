@@ -69,46 +69,15 @@ import com.northfield.equitytaper.ui.panes.SettingsAndSyncSheet
 import kotlinx.coroutines.launch
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EquityTaperScreen(
     viewModel: EquityTaperViewModel,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-
     var showCreateLoanDialog by remember { mutableStateOf(false) }
     var showAddRefiDialog by remember { mutableStateOf(false) }
-
-    val jsonExportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val payload = viewModel.exportBackupJsonString()
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(payload.toByteArray(Charsets.UTF_8))
-                }
-            }
-        }
-    }
-
-    val jsonImportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                    input.readNBytes(CsvAmortizationCodec.MAX_IMPORT_BYTES + 1)
-                }
-                if (bytes != null) {
-                    viewModel.importBackupJsonString(bytes.toString(Charsets.UTF_8))
-                }
-            }
-        }
-    }
 
     LaunchedEffect(state.statusMessage) {
         val msg = state.statusMessage ?: return@LaunchedEffect
@@ -124,100 +93,172 @@ fun EquityTaperScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-                title = {
-                    Column {
-                        Text("EquityTaper", style = MaterialTheme.typography.headlineSmall)
-                        state.activeLoan?.let {
-                            Text(
-                                text = it.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    TextButton(
-                        onClick = { viewModel.setPaywallVisible(true) },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("top_pro_badge"),
-                    ) {
-                        Icon(Icons.Default.WorkspacePremium, contentDescription = null)
-                        Text(if (state.isPro) " PRO" else " Upgrade")
-                    }
-                    IconButton(
-                        onClick = { viewModel.setSettingsVisible(true) },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("top_settings_button"),
-                    ) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings and Cloud Sync")
-                    }
-                },
+            EquityTopBar(
+                activeLoanName = state.activeLoan?.name,
+                isPro = state.isPro,
+                onOpenPaywall = { viewModel.setPaywallVisible(true) },
+                onOpenSettings = { viewModel.setSettingsVisible(true) },
             )
         },
     ) { innerPadding ->
-        Box(
+        EquityScaffoldBody(
+            state = state,
+            viewModel = viewModel,
+            context = context,
+            onOpenNewLoan = { showCreateLoanDialog = true },
+            onOpenAddRefi = { showAddRefiDialog = true },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 14.dp),
-        ) {
-            when {
-                state.isLoading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
-                state.activeLoan == null || state.summary == null -> {
-                    EmptyLoanState(onAddLoan = { showCreateLoanDialog = true })
-                }
-                else -> {
-                    val loan = state.activeLoan!!
-                    val summary = state.summary!!
-                    SplitPaneInspectorContent(
-                        state = state,
-                        loan = loan,
-                        summary = summary,
-                        viewModel = viewModel,
-                        onOpenNewLoan = { showCreateLoanDialog = true },
-                        onOpenAddRefi = { showAddRefiDialog = true },
-                        onExportCsv = {
-                            viewModel.exportCsvFile(context)?.let { file ->
-                                shareExportFile(context, file, "text/csv", "Share Amortization CSV")
-                            }
-                        },
-                        onExportPdf = {
-                            viewModel.exportPdfReport(context)?.let { file ->
-                                shareExportFile(context, file, "application/pdf", "Share Amortization PDF")
-                            }
-                        },
+        )
+    }
+
+    EquityDialogsAndSheets(
+        state = state,
+        viewModel = viewModel,
+        context = context,
+        showCreateLoanDialog = showCreateLoanDialog,
+        onDismissCreateLoan = { showCreateLoanDialog = false },
+        showAddRefiDialog = showAddRefiDialog,
+        onDismissAddRefi = { showAddRefiDialog = false },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EquityTopBar(
+    activeLoanName: String?,
+    isPro: Boolean,
+    onOpenPaywall: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+        title = {
+            Column {
+                Text("EquityTaper", style = MaterialTheme.typography.headlineSmall)
+                activeLoanName?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
+                }
+            }
+        },
+        actions = {
+            TextButton(
+                onClick = onOpenPaywall,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("top_pro_badge"),
+            ) {
+                Icon(Icons.Default.WorkspacePremium, contentDescription = null)
+                Text(if (isPro) " PRO" else " Upgrade")
+            }
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("top_settings_button"),
+            ) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings and Cloud Sync")
+            }
+        },
+    )
+}
+
+@Composable
+private fun EquityScaffoldBody(
+    state: EquityTaperUiState,
+    viewModel: EquityTaperViewModel,
+    context: Context,
+    onOpenNewLoan: () -> Unit,
+    onOpenAddRefi: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier) {
+        val loan = state.activeLoan
+        val summary = state.summary
+        when {
+            state.isLoading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+            loan == null || summary == null -> {
+                EmptyLoanState(onAddLoan = onOpenNewLoan)
+            }
+            else -> {
+                SplitPaneInspectorContent(
+                    state = state,
+                    loan = loan,
+                    summary = summary,
+                    viewModel = viewModel,
+                    onOpenNewLoan = onOpenNewLoan,
+                    onOpenAddRefi = onOpenAddRefi,
+                    onExportCsv = {
+                        viewModel.exportCsvFile(context)?.let { file ->
+                            shareExportFile(context, file, "text/csv", "Share Amortization CSV")
+                        }
+                    },
+                    onExportPdf = {
+                        viewModel.exportPdfReport(context)?.let { file ->
+                            shareExportFile(context, file, "application/pdf", "Share Amortization PDF")
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EquityDialogsAndSheets(
+    state: EquityTaperUiState,
+    viewModel: EquityTaperViewModel,
+    context: Context,
+    showCreateLoanDialog: Boolean,
+    onDismissCreateLoan: () -> Unit,
+    showAddRefiDialog: Boolean,
+    onDismissAddRefi: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val jsonExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val payload = viewModel.exportBackupJsonString()
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(payload.toByteArray(Charsets.UTF_8))
+                }
+            }
+        }
+    }
+    val jsonImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                    input.readNBytes(CsvAmortizationCodec.MAX_IMPORT_BYTES + 1)
+                }
+                if (bytes != null) {
+                    viewModel.importBackupJsonString(bytes.toString(Charsets.UTF_8))
                 }
             }
         }
     }
 
     if (showCreateLoanDialog) {
-        CreateLoanDialog(
-            onDismiss = { showCreateLoanDialog = false },
-            onCreate = { viewModel.saveLoan(it) },
-        )
+        CreateLoanDialog(onDismiss = onDismissCreateLoan, onCreate = { viewModel.saveLoan(it) })
     }
-
     if (showAddRefiDialog) {
-        AddRefiScenarioDialog(
-            onDismiss = { showAddRefiDialog = false },
-            onCreate = { viewModel.saveRefiScenario(it) },
-        )
+        AddRefiScenarioDialog(onDismiss = onDismissAddRefi, onCreate = { viewModel.saveRefiScenario(it) })
     }
-
     if (state.showPaywallSheet) {
         ProPaywallSheet(
             billing = state.billing,
@@ -226,7 +267,6 @@ fun EquityTaperScreen(
             onRestore = { viewModel.restorePurchases() },
         )
     }
-
     if (state.showSettingsSheet) {
         SettingsAndSyncSheet(
             prefs = state.prefs,
@@ -258,12 +298,8 @@ private fun SplitPaneInspectorContent(
     onExportPdf: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isWideSplitPane = maxWidth >= 600.dp
-        if (isWideSplitPane) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
+        if (maxWidth >= 600.dp) {
+            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(modifier = Modifier.weight(0.48f)) {
                     BlueprintTelemetryCard(
                         summary = summary,
@@ -271,26 +307,12 @@ private fun SplitPaneInspectorContent(
                         onScrubMonth = { viewModel.scrubToMonth(it) },
                     )
                 }
-                Column(
-                    modifier = Modifier
-                        .weight(0.52f)
-                        .fillMaxHeight(),
-                ) {
-                    WorkbenchSwitcherStrip(
-                        activePane = state.activePane,
-                        onSelectPane = { viewModel.selectPane(it) },
-                    )
+                Column(modifier = Modifier.weight(0.52f).fillMaxHeight()) {
+                    WorkbenchSwitcherStrip(state.activePane) { viewModel.selectPane(it) }
                     Spacer(modifier = Modifier.height(8.dp))
                     WorkbenchPaneBody(
-                        state = state,
-                        loan = loan,
-                        summary = summary,
-                        viewModel = viewModel,
-                        onOpenNewLoan = onOpenNewLoan,
-                        onOpenAddRefi = onOpenAddRefi,
-                        onExportCsv = onExportCsv,
-                        onExportPdf = onExportPdf,
-                        modifier = Modifier.weight(1f),
+                        state, loan, summary, viewModel, onOpenNewLoan,
+                        onOpenAddRefi, onExportCsv, onExportPdf, Modifier.weight(1f),
                     )
                 }
             }
@@ -302,21 +324,11 @@ private fun SplitPaneInspectorContent(
                     onScrubMonth = { viewModel.scrubToMonth(it) },
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                WorkbenchSwitcherStrip(
-                    activePane = state.activePane,
-                    onSelectPane = { viewModel.selectPane(it) },
-                )
+                WorkbenchSwitcherStrip(state.activePane) { viewModel.selectPane(it) }
                 Spacer(modifier = Modifier.height(8.dp))
                 WorkbenchPaneBody(
-                    state = state,
-                    loan = loan,
-                    summary = summary,
-                    viewModel = viewModel,
-                    onOpenNewLoan = onOpenNewLoan,
-                    onOpenAddRefi = onOpenAddRefi,
-                    onExportCsv = onExportCsv,
-                    onExportPdf = onExportPdf,
-                    modifier = Modifier.weight(1f),
+                    state, loan, summary, viewModel, onOpenNewLoan,
+                    onOpenAddRefi, onExportCsv, onExportPdf, Modifier.weight(1f),
                 )
             }
         }
@@ -449,17 +461,11 @@ private fun shareExportFile(
     mimeType: String,
     chooserTitle: String,
 ) {
-    val uri = FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        file,
-    )
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = mimeType
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    runCatching {
-        context.startActivity(Intent.createChooser(intent, chooserTitle))
-    }
+    runCatching { context.startActivity(Intent.createChooser(intent, chooserTitle)) }
 }

@@ -63,48 +63,55 @@ class FirebaseAuthManager(
 
     suspend fun signInWithGoogle(activityContext: Context): Result<AuthAccountState> {
         val auth = getTenantAuth()
-        if (auth == null) {
-            val state = AuthAccountState(
-                isFirebaseConfigured = false,
-                statusNote = "Firebase not provisioned in this build; local storage active.",
-            )
-            _authState.value = state
-            return Result.failure(IllegalStateException(state.statusNote))
-        }
-
         val webClientIdRes = activityContext.resources.getIdentifier(
             "default_web_client_id",
             "string",
             activityContext.packageName,
         )
         val webClientId = if (webClientIdRes != 0) activityContext.getString(webClientIdRes) else ""
-        if (webClientId.isBlank()) {
-            val msg = "Google Web OAuth Client ID not configured in google-services.json yet."
-            _authState.value = readCurrentState().copy(statusNote = msg)
-            return Result.failure(IllegalStateException(msg))
-        }
 
-        return runCatching {
-            val googleIdOption = GetGoogleIdOption.Builder()
-                .setFilterByAuthorizedAccounts(false)
-                .setServerClientId(webClientId)
-                .build()
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(googleIdOption)
-                .build()
-            val credentialManager = CredentialManager.create(activityContext)
-            val result = credentialManager.getCredential(activityContext, request)
-            val googleCred = GoogleIdTokenCredential.createFrom(result.credential.data)
-            val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
-            val authResult = auth.signInWithCredential(firebaseCred).await()
-            val updated = toAccountState(authResult.user)
-            _authState.value = updated
-            updated
-        }.onFailure { err ->
-            _authState.value = readCurrentState().copy(
-                statusNote = err.localizedMessage ?: "Sign-in canceled or unavailable.",
-            )
+        return when {
+            auth == null -> {
+                val state = AuthAccountState(
+                    isFirebaseConfigured = false,
+                    statusNote = "Firebase not provisioned in this build; local storage active.",
+                )
+                _authState.value = state
+                Result.failure(IllegalStateException(state.statusNote))
+            }
+            webClientId.isBlank() -> {
+                val msg = "Google Web OAuth Client ID not configured in google-services.json yet."
+                _authState.value = readCurrentState().copy(statusNote = msg)
+                Result.failure(IllegalStateException(msg))
+            }
+            else -> performCredentialSignIn(activityContext, auth, webClientId)
         }
+    }
+
+    private suspend fun performCredentialSignIn(
+        activityContext: Context,
+        auth: FirebaseAuth,
+        webClientId: String,
+    ): Result<AuthAccountState> = runCatching {
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(false)
+            .setServerClientId(webClientId)
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build()
+        val credentialManager = CredentialManager.create(activityContext)
+        val result = credentialManager.getCredential(activityContext, request)
+        val googleCred = GoogleIdTokenCredential.createFrom(result.credential.data)
+        val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
+        val authResult = auth.signInWithCredential(firebaseCred).await()
+        val updated = toAccountState(authResult.user)
+        _authState.value = updated
+        updated
+    }.onFailure { err ->
+        _authState.value = readCurrentState().copy(
+            statusNote = err.localizedMessage ?: "Sign-in canceled or unavailable.",
+        )
     }
 
     fun signOut() {
