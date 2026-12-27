@@ -4,12 +4,11 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -361,20 +360,20 @@ private fun SplitPaneInspectorContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WorkbenchSwitcherStrip(
     activePane: WorkbenchPane,
     onSelectPane: (WorkbenchPane) -> Unit,
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         WorkbenchPane.entries.forEach { pane ->
             val label = when (pane) {
-                WorkbenchPane.CURTAIL -> "Curtail & Recast"
+                WorkbenchPane.CURTAIL -> "Curtail"
                 WorkbenchPane.SCHEDULE -> "Schedule"
                 WorkbenchPane.REFI -> "Refi & AI"
                 WorkbenchPane.LOANS -> "Loans"
@@ -382,7 +381,7 @@ private fun WorkbenchSwitcherStrip(
             FilterChip(
                 selected = activePane == pane,
                 onClick = { onSelectPane(pane) },
-                label = { Text(label) },
+                label = { Text(label, maxLines = 1, softWrap = false) },
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("pane_tab_${pane.name}"),
