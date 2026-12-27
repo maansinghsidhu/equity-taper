@@ -67,7 +67,9 @@ import com.northfield.equitytaper.ui.panes.RefiMatrixPane
 import com.northfield.equitytaper.ui.panes.ScheduleLedgerPane
 import com.northfield.equitytaper.ui.panes.SettingsAndSyncSheet
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 
 @Composable
 fun EquityTaperScreen(
@@ -243,11 +245,11 @@ private fun EquityDialogsAndSheets(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                    input.readNBytes(CsvAmortizationCodec.MAX_IMPORT_BYTES + 1)
+                val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                    readBoundedText(input, CsvAmortizationCodec.MAX_IMPORT_BYTES + 1)
                 }
-                if (bytes != null) {
-                    viewModel.importBackupJsonString(bytes.toString(Charsets.UTF_8))
+                if (text != null) {
+                    viewModel.importBackupJsonString(text)
                 }
             }
         }
@@ -453,6 +455,19 @@ private fun EmptyLoanState(onAddLoan: () -> Unit) {
             Text(" Add Mortgage", modifier = Modifier.padding(start = 4.dp))
         }
     }
+}
+
+private fun readBoundedText(input: InputStream, maxBytes: Int): String {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(4096)
+    var total = 0
+    while (total < maxBytes) {
+        val read = input.read(buffer, 0, minOf(buffer.size, maxBytes - total))
+        if (read <= 0) break
+        out.write(buffer, 0, read)
+        total += read
+    }
+    return out.toString(Charsets.UTF_8.name())
 }
 
 private fun shareExportFile(
