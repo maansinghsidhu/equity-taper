@@ -127,6 +127,11 @@ ksp {
     arg("room.incremental", "true")
 }
 
+// Serialize debug and release KSP tasks so Room schema JSON export never races.
+tasks.matching { it.name == "kspReleaseKotlin" }.configureEach {
+    mustRunAfter("kspDebugKotlin")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
