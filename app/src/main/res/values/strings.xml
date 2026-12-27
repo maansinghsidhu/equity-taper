@@ -6,4 +6,148 @@
     <string name="shortcut_extra_sim_long">Extra Payment &amp; Recast Simulator</string>
     <string name="shortcut_refi_check_short">Refi Check</string>
     <string name="shortcut_refi_check_long">Refinance Breakeven Analyzer</string>
+
+    <!-- Top bar & navigation tabs -->
+    <string name="action_pro_badge">PRO</string>
+    <string name="action_upgrade">Upgrade</string>
+    <string name="cd_settings_sync">Settings and Cloud Sync</string>
+    <string name="tab_curtail">Curtail</string>
+    <string name="tab_schedule">Schedule</string>
+    <string name="tab_refi_ai">Refi &amp; AI</string>
+    <string name="tab_loans">Loans</string>
+
+    <!-- Empty state & file sharing -->
+    <string name="empty_no_loan_title">No Active Mortgage</string>
+    <string name="empty_no_loan_body">Model your fixed or ARM loan with exact-cent amortization, lump-sum recasts, and refinance breakeven offline.</string>
+    <string name="action_add_mortgage">Add Mortgage</string>
+    <string name="share_csv_title">Share Amortization CSV</string>
+    <string name="share_pdf_title">Share Amortization PDF</string>
+
+    <!-- Blueprint telemetry & synchronized canvas -->
+    <string name="telemetry_months_shaved_label">MONTHS SHAVED</string>
+    <string name="telemetry_months_shaved_value">%1$d mo</string>
+    <string name="telemetry_interest_saved_label">INTEREST SAVED</string>
+    <string name="telemetry_payoff_horizon_label">PAYOFF HORIZON</string>
+    <string name="telemetry_payoff_horizon_value">%1$dy %2$dm</string>
+    <string name="cd_amortization_canvas">Synchronized amortization curve scrubber at month %1$d</string>
+    <string name="inspected_month_year">MO %1$d (YR %2$d)</string>
+    <string name="inspected_balance">Bal: %1$s</string>
+    <string name="inspected_principal_interest">P: %1$s  I: %2$s</string>
+    <string name="inspected_pmi_amount">PMI %1$s</string>
+    <string name="inspected_pmi_zero">PMI $0</string>
+    <string name="inspected_ltv_pmi">LTV %1$.1f%% · %2$s</string>
+
+    <!-- Curtailment workbench pane -->
+    <string name="curtail_extra_monthly_title">Extra Monthly Principal</string>
+    <string name="curtail_per_month">%1$s/mo</string>
+    <string name="cadence_monthly">Monthly (12x)</string>
+    <string name="cadence_biweekly">Biweekly (13x eq.)</string>
+    <string name="curtail_lump_sum_title">Lump-Sum &amp; Recast Simulator</string>
+    <string name="curtail_apply_at_month">Apply at Month %1$d</string>
+    <string name="curtail_year_label">Yr %1$d</string>
+    <string name="curtail_recast_title">Recast Monthly P&amp;I</string>
+    <string name="curtail_recast_subtitle">Re-amortize required payment across remaining term</string>
+    <string name="curtail_apply_button">Apply Lump-Sum Event</string>
+    <string name="curtail_recast_summary">Recast P&amp;I: %1$s/mo (down from %2$s)</string>
+    <string name="curtail_event_row">Mo %1$d: %2$s</string>
+    <string name="curtail_event_recast_tag">(Recast)</string>
+    <string name="cd_remove_lump_sum">Remove lump-sum event</string>
+    <string name="pmi_card_title" formatted="false">PMI 80% / 78% LTV Drop-Off</string>
+    <string name="pmi_none_active">No PMI active on this mortgage.</string>
+    <string name="pmi_month_value">Month %1$d</string>
+    <string name="pmi_already_80" formatted="false">Already &lt;= 80%</string>
+    <string name="pmi_already_78" formatted="false">Already &lt;= 78%</string>
+    <string name="pmi_eligibility_line">80%% Request Eligible: %1$s · 78%% Auto-Drop: %2$s</string>
+    <string name="pmi_saved_line">Accelerated PMI Saved: %1$s</string>
+
+    <!-- Schedule ledger pane -->
+    <string name="action_export_csv">Export CSV</string>
+    <string name="action_branded_pdf">Branded PDF</string>
+    <string name="action_branded_pdf_pro">Branded PDF (Pro)</string>
+    <string name="ledger_col_month">MO</string>
+    <string name="ledger_col_principal">PRIN</string>
+    <string name="ledger_col_interest">INT</string>
+    <string name="ledger_col_balance">BALANCE</string>
+
+    <!-- Refinance & AI Closing Disclosure pane -->
+    <string name="refi_matrix_title">Refinance &amp; Points Matrix</string>
+    <string name="refi_evaluated_at_month">Evaluated at Month %1$d remaining balance</string>
+    <string name="action_add_quote">Quote</string>
+    <string name="refi_empty_title">No refinance quotes yet</string>
+    <string name="refi_empty_body">Add a lender quote or scan a Loan Estimate to compare NPV breakeven.</string>
+    <string name="refi_quote_specs">%1$.3f%% · %2$dy · Pts %3$.2f%%</string>
+    <string name="cd_delete_refi_quote">Delete refinance quote</string>
+    <string name="refi_monthly_delta_label">MONTHLY DELTA</string>
+    <string name="refi_npv_breakeven_label">NPV BREAKEVEN</string>
+    <string name="refi_net_npv_gain_label">NET NPV GAIN</string>
+    <string name="refi_monthly_delta_value">%1$s%2$s/mo</string>
+    <string name="refi_breakeven_never">Never</string>
+    <string name="refi_upsell_title">+%1$d lender quote(s) in Multi-Lender Matrix</string>
+    <string name="refi_upsell_body">Unlock side-by-side lender comparison with EquityTaper Pro.</string>
+    <string name="action_pro_short">Pro</string>
+    <string name="gemini_parser_title">Gemini 2.5 Flash Closing Disclosure Parser</string>
+    <string name="gemini_parser_subtitle">Paste Loan Estimate text or pick a photo (zero storage permission).</string>
+    <string name="gemini_input_label">Loan Estimate / Closing Disclosure Text</string>
+    <string name="action_extract_terms">Extract Terms</string>
+    <string name="action_extract_terms_pro">Extract Terms (Pro)</string>
+    <string name="action_pick_photo">Pick Photo</string>
+    <string name="gemini_parsed_summary">%1$s · %2$s%% · %3$dy · Closing %4$s</string>
+    <string name="action_add_parsed_terms">Add Parsed Terms to Refi Matrix</string>
+
+    <!-- Loan portfolio, dialogs, paywall & settings sheets -->
+    <string name="loans_title">Mortgage Profiles</string>
+    <string name="action_new_loan">New Loan</string>
+    <string name="loan_card_specs">%1$s · %2$s%% · %3$dy · %4$s</string>
+    <string name="cd_active_loan">Active loan</string>
+    <string name="cd_delete_loan">Delete loan</string>
+    <string name="dialog_delete_loan_title">Delete \"%1$s\"?</string>
+    <string name="dialog_delete_loan_body">This removes the local loan schedule and its refinance quotes.</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="dialog_create_loan_title">Create Mortgage Schedule</string>
+    <string name="field_loan_label">Loan Label</string>
+    <string name="field_loan_principal">Loan Principal ($)</string>
+    <string name="field_home_value">Home Value ($)</string>
+    <string name="field_interest_rate" formatted="false">Interest Rate (%)</string>
+    <string name="field_term_years">Term (Years)</string>
+    <string name="field_monthly_pmi">Monthly PMI ($)</string>
+    <string name="action_save_loan">Save Loan</string>
+    <string name="dialog_add_refi_title">Add Refinance Quote</string>
+    <string name="field_lender_product">Lender / Product</string>
+    <string name="field_new_rate" formatted="false">New Rate (%)</string>
+    <string name="field_new_term_years">New Term (Years)</string>
+    <string name="field_closing_costs">Closing Costs ($)</string>
+    <string name="field_discount_points" formatted="false">Discount Points (%)</string>
+    <string name="field_roll_closing_costs">Roll closing costs into loan</string>
+    <string name="action_add_quote_confirm">Add Quote</string>
+    <string name="paywall_title">EquityTaper Pro</string>
+    <string name="paywall_subtitle">Gemini 2.5 Flash Closing Disclosure parser, Multi-Lender Refi Matrix, Branded PDF Dossier exports, and Multi-Device Cloud Sync.</string>
+    <string name="action_restore_purchases">Restore Google Play Purchases</string>
+    <string name="plan_monthly_title">Monthly Pro</string>
+    <string name="plan_yearly_title">Annual Pro (Best Value)</string>
+    <string name="plan_lifetime_title">Lifetime Unlock</string>
+    <string name="plan_state_active">Active</string>
+    <string name="plan_state_select">Select</string>
+    <string name="settings_sheet_title">Settings, Sync &amp; Backup</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_dynamic_color">Material You Dynamic Color</string>
+    <string name="settings_cloud_sync_title">Optional Cloud Sync (Tenant + Named Firestore)</string>
+    <string name="settings_local_offline_note">Local offline mode active.</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_google_sign_in">Google Sign-In</string>
+    <string name="action_sync_cloud">Sync Cloud</string>
+    <string name="action_sync_cloud_pro">Sync Cloud (Pro)</string>
+    <string name="settings_local_backup">Local JSON Backup</string>
+    <string name="action_export_json">Export JSON</string>
+    <string name="action_import_json">Import JSON</string>
+    <string name="settings_debug_pro_title">Debug / Test Pro Preview</string>
+    <string name="settings_debug_pro_subtitle">Preview Pro tools locally when offline or before Play Console billing.</string>
+
+    <!-- Glance Home Screen Widget -->
+    <string name="widget_brand_header">EQUITYTAPER</string>
+    <string name="widget_equity_percent">%1$d%% Equity</string>
+    <string name="widget_saved_summary">Saved %1$s (%2$d mo)</string>
+    <string name="widget_empty_loan">Add a mortgage</string>
+    <string name="widget_empty_countdown">Ready</string>
+    <string name="widget_countdown_label">%1$dy %2$dm to Free &amp; Clear</string>
 </resources>

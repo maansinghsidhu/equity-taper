@@ -27,6 +27,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.northfield.equitytaper.MainActivity
+import com.northfield.equitytaper.R
 import com.northfield.equitytaper.data.local.EquityTaperDatabase
 import com.northfield.equitytaper.data.local.UserPreferencesRepository
 import com.northfield.equitytaper.data.local.toDomain
@@ -50,13 +51,16 @@ class EquityPayoffWidget : GlanceAppWidget() {
         val telemetry = loadTelemetry(context)
         provideContent {
             GlanceTheme {
-                WidgetCard(telemetry)
+                WidgetCard(context, telemetry)
             }
         }
     }
 
     @Composable
-    private fun WidgetCard(telemetry: WidgetTelemetry) {
+    private fun WidgetCard(
+        context: Context,
+        telemetry: WidgetTelemetry,
+    ) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -71,7 +75,7 @@ class EquityPayoffWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "EQUITYTAPER",
+                    text = context.getString(R.string.widget_brand_header),
                     style = TextStyle(
                         color = GlanceTheme.colors.primary,
                         fontSize = 11.sp,
@@ -80,7 +84,7 @@ class EquityPayoffWidget : GlanceAppWidget() {
                 )
                 Spacer(modifier = GlanceModifier.defaultWeight())
                 Text(
-                    text = "${telemetry.equityPercent}% Equity",
+                    text = context.getString(R.string.widget_equity_percent, telemetry.equityPercent),
                     style = TextStyle(
                         color = GlanceTheme.colors.secondary,
                         fontSize = 12.sp,
@@ -109,7 +113,11 @@ class EquityPayoffWidget : GlanceAppWidget() {
             )
             Spacer(modifier = GlanceModifier.height(4.dp))
             Text(
-                text = "Saved ${telemetry.interestSavedLabel} (${telemetry.monthsShaved} mo)",
+                text = context.getString(
+                    R.string.widget_saved_summary,
+                    telemetry.interestSavedLabel,
+                    telemetry.monthsShaved,
+                ),
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurfaceVariant,
                     fontSize = 11.sp,
@@ -128,9 +136,9 @@ class EquityPayoffWidget : GlanceAppWidget() {
             val activeEntity = loans.firstOrNull { it.id == prefs.activeLoanId } ?: loans.firstOrNull()
             if (activeEntity == null) {
                 return@withContext WidgetTelemetry(
-                    loanName = "Add a mortgage",
+                    loanName = context.getString(R.string.widget_empty_loan),
                     equityPercent = 0,
-                    countdownLabel = "Ready",
+                    countdownLabel = context.getString(R.string.widget_empty_countdown),
                     interestSavedLabel = "$0",
                     monthsShaved = 0,
                 )
@@ -152,7 +160,7 @@ class EquityPayoffWidget : GlanceAppWidget() {
             WidgetTelemetry(
                 loanName = loan.name,
                 equityPercent = equityPct.coerceIn(0, 100),
-                countdownLabel = "${years}y ${months}m to Free & Clear",
+                countdownLabel = context.getString(R.string.widget_countdown_label, years, months),
                 interestSavedLabel = currency.format(summary.interestSavedCents / 100.0),
                 monthsShaved = summary.monthsShaved,
             )

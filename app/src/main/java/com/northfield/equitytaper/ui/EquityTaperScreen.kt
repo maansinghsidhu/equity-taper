@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -51,12 +52,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.northfield.equitytaper.R
 import com.northfield.equitytaper.domain.engine.CsvAmortizationCodec
 import com.northfield.equitytaper.domain.model.AmortizationSummary
 import com.northfield.equitytaper.domain.model.MortgageInput
@@ -144,7 +147,7 @@ private fun EquityTopBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         title = {
             Column {
-                Text("EquityTaper", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
                 activeLoanName?.let {
                     Text(
                         text = it,
@@ -164,7 +167,12 @@ private fun EquityTopBar(
                     .testTag("top_pro_badge"),
             ) {
                 Icon(Icons.Default.WorkspacePremium, contentDescription = null)
-                Text(if (isPro) " PRO" else " Upgrade", maxLines = 1, softWrap = false)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = stringResource(if (isPro) R.string.action_pro_badge else R.string.action_upgrade),
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
             IconButton(
                 onClick = onOpenSettings,
@@ -172,7 +180,7 @@ private fun EquityTopBar(
                     .heightIn(min = 48.dp)
                     .testTag("top_settings_button"),
             ) {
-                Icon(Icons.Default.Settings, contentDescription = "Settings and Cloud Sync")
+                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.cd_settings_sync))
             }
         },
     )
@@ -209,12 +217,22 @@ private fun EquityScaffoldBody(
                     onOpenAddRefi = onOpenAddRefi,
                     onExportCsv = {
                         viewModel.exportCsvAsync(context) { file ->
-                            shareExportFile(context, file, "text/csv", "Share Amortization CSV")
+                            shareExportFile(
+                                context,
+                                file,
+                                "text/csv",
+                                context.getString(R.string.share_csv_title),
+                            )
                         }
                     },
                     onExportPdf = {
                         viewModel.exportPdfAsync(context) { file ->
-                            shareExportFile(context, file, "application/pdf", "Share Amortization PDF")
+                            shareExportFile(
+                                context,
+                                file,
+                                "application/pdf",
+                                context.getString(R.string.share_pdf_title),
+                            )
                         }
                     },
                 )
@@ -372,16 +390,16 @@ private fun WorkbenchSwitcherStrip(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         WorkbenchPane.entries.forEach { pane ->
-            val label = when (pane) {
-                WorkbenchPane.CURTAIL -> "Curtail"
-                WorkbenchPane.SCHEDULE -> "Schedule"
-                WorkbenchPane.REFI -> "Refi & AI"
-                WorkbenchPane.LOANS -> "Loans"
+            val labelRes = when (pane) {
+                WorkbenchPane.CURTAIL -> R.string.tab_curtail
+                WorkbenchPane.SCHEDULE -> R.string.tab_schedule
+                WorkbenchPane.REFI -> R.string.tab_refi_ai
+                WorkbenchPane.LOANS -> R.string.tab_loans
             }
             FilterChip(
                 selected = activePane == pane,
                 onClick = { onSelectPane(pane) },
-                label = { Text(label, maxLines = 1, softWrap = false) },
+                label = { Text(stringResource(labelRes), maxLines = 1, softWrap = false) },
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("pane_tab_${pane.name}"),
@@ -460,11 +478,10 @@ private fun EmptyLoanState(onAddLoan: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("No Active Mortgage", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.empty_no_loan_title), style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Model your fixed or ARM loan with exact-cent amortization, " +
-                "lump-sum recasts, and refinance breakeven offline.",
+            text = stringResource(R.string.empty_no_loan_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -476,7 +493,8 @@ private fun EmptyLoanState(onAddLoan: () -> Unit) {
                 .testTag("button_empty_add_loan"),
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
-            Text(" Add Mortgage", modifier = Modifier.padding(start = 4.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(stringResource(R.string.action_add_mortgage))
         }
     }
 }
