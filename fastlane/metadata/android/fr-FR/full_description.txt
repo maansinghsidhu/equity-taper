@@ -1,0 +1,12 @@
+EquityTaper est l'outil professionnel d'amortissement de prêt immobilier, de remboursement bimensuel et d'analyse de seuil de rentabilité de refinancement développé par Northfield Software LTD. Conçu pour les propriétaires qui souhaitent réduire la durée de leur emprunt et économiser des milliers en intérêts, EquityTaper offre une modélisation financière au centime près en local, avec une confidentialité totale et sans identifiants bancaires requis.
+
+### Caractéristiques Principales :
+- Moteur d'amortissement de prêt précis au centime pour taux fixes et variables.
+- Réduction du capital bimensuelle et remboursements anticipés avec simulation de recalcul d'échéance (recast).
+- Suivi automatisé de la suppression de l'assurance PMI à 78 % et 80 % du LTV.
+- Analyseur de seuil de rentabilité du refinancement incluant frais de dossier et points d'intérêt.
+- Analyseur IA Gemini 2.5 Flash pour estimations de prêt et documents de clôture.
+- Graphique interactif à double courbe affichant en direct la date de remboursement et les intérêts économisés.
+- Widgets Glance et raccourcis d'application sur l'écran d'accueil.
+- Architecture 100 % hors ligne avec synchronisation cloud sécurisée optionnelle via Firebase.
+- Zéro publicité et zéro abonnement requis pour l'amortissement complet.

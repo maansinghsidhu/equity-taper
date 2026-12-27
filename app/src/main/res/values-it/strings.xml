@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">Monitora il capitale della casa, il conto alla rovescia per l\'estinzione e gli interessi risparmiati dalla schermata iniziale.</string>
+    <string name="shortcut_extra_sim_short">Pag. Extra</string>
+    <string name="shortcut_extra_sim_long">Simulatore di Pagamento Extra e Ricalcolo</string>
+    <string name="shortcut_refi_check_short">Verifica Rif.</string>
+    <string name="shortcut_refi_check_long">Analizzatore di Break-Even per Riscadenziamento</string>
+</resources>

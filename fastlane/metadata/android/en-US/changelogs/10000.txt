@@ -1,0 +1,1 @@
+Initial release of EquityTaper: exact-cent mortgage amortization, biweekly curtailment, lump-sum recast, PMI drop-off, and refinance breakeven analysis.

@@ -1,0 +1,12 @@
+EquityTaper, Northfield Software LTD tarafından geliştirilen profesyonel düzeyde konut kredisi amortismanı, iki haftada bir ana para azaltımı ve refinansman başa baş analiz aracıdır. Kredisinden yıllar silmek ve faizden binlerce tasarruf etmek isteyen ev sahipleri için tasarlanan EquityTaper, banka kimlik bilgisi gerektirmeden cihazınızda tamamen gizli ve kuruşu kuruşuna hassas finansal modelleme sunar.
+
+### Temel Özellikler:
+- Sabit ve değişken faizli krediler için kuruşu kuruşuna hassas amortisman motoru.
+- İki haftada bir ödeme indirimi ve taksit yeniden yapılandırma (recast) simülasyonu ile tek seferlik ana para azaltımı.
+- %78 ve %80 LTV oranlarına ulaşıldığında PMI (kredi sigortası) düşüşünün otomatik takibi.
+- Kapanış maliyetleri ve indirim puanlarını hesaba katan NPV refinansman başa baş analizcisi.
+- Kredi tahminlerini ve kapanış belgelerini okumak için Gemini 2.5 Flash Yapay Zeka ayrıştırıcısı.
+- Canlı ödeme tarihi ve tasarruf edilen faiz farkını gösteren çift eğrili interaktif grafik.
+- Glance ana ekran widget'ları ve uygulama kısayolları.
+- Firebase üzerinden isteğe bağlı güvenli bulut senkronizasyonu ile %100 çevrimdışı mimari.
+- Sıfır reklam ve eksiksiz amortisman modellemesi için zorunlu abonelik yok.

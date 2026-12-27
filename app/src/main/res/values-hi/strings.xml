@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">होम स्क्रीन से ही होम इक्विटी, भुगतान काउंटडाउन और बचाए गए ब्याज को ट्रैक करें।</string>
+    <string name="shortcut_extra_sim_short">अतिरिक्त भुगतान</string>
+    <string name="shortcut_extra_sim_long">अतिरिक्त भुगतान और पुनर्गठन सिम्युलेटर</string>
+    <string name="shortcut_refi_check_short">पुनर्वitt जाँच</string>
+    <string name="shortcut_refi_check_long">गृह ऋण पुनर्वitt ब्रेक-ईवन विश्लेषक</string>
+</resources>

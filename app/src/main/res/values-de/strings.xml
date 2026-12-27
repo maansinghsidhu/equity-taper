@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">Verfolgen Sie Eigenkapital, Tilgungs-Countdown und eingesparte Zinsen direkt auf Ihrem Startbildschirm.</string>
+    <string name="shortcut_extra_sim_short">Extrazahlung</string>
+    <string name="shortcut_extra_sim_long">Extrazahlungs- und Kreditneuberechnungs-Simulator</string>
+    <string name="shortcut_refi_check_short">Refi-Check</string>
+    <string name="shortcut_refi_check_long">Refinanzierungs-Amortisationsrechner</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">Ana ekranınızdan konut özkaynağını, ödeme geri sayımını ve tasarruf edilen faizi takip edin.</string>
+    <string name="shortcut_extra_sim_short">Ek Ödeme</string>
+    <string name="shortcut_extra_sim_long">Ek Ödeme ve Kredi Yeniden Yapılandırma Simülatörü</string>
+    <string name="shortcut_refi_check_short">Refin. Kontrolü</string>
+    <string name="shortcut_refi_check_long">Konut Kredisi Yeniden Finansman Başa Baş Analizcisi</string>
+</resources>

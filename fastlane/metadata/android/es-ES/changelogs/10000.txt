@@ -1,0 +1,1 @@
+Lanzamiento inicial de EquityTaper: amortización exacta de hipotecas, pagos quincenales, recálculo y análisis de refinanciación.

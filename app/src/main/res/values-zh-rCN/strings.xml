@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">在主屏幕上跟踪房屋净值、还清倒计时以及节省的利息。</string>
+    <string name="shortcut_extra_sim_short">额外还款</string>
+    <string name="shortcut_extra_sim_long">额外还款与重组模拟器</string>
+    <string name="shortcut_refi_check_short">转贷检查</string>
+    <string name="shortcut_refi_check_long">按揭转贷盈亏平衡分析仪</string>
+</resources>

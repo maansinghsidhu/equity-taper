@@ -1,0 +1,12 @@
+EquityTaper es la herramienta de nivel profesional para la amortización de hipotecas, reducción quincenal del principal y análisis de punto de equilibrio de refinanciación, desarrollada por Northfield Software LTD. Diseñado para propietarios que desean recortar años de su hipoteca y ahorrar miles en intereses, EquityTaper ofrece modelos financieros exactos al centavo con total privacidad y sin necesidad de credenciales bancarias.
+
+### Características Principales:
+- Motor de amortización de hipotecas exacto al centavo para tasas fijas y variables.
+- Reducción de principal quincenal y por pago único con simulación de recálculo de cuota.
+- Seguimiento automatizado de la eliminación del PMI al alcanzar 78% y 80% LTV.
+- Analizador de punto de equilibrio de refinanciación considerando costos de cierre y puntos.
+- Lector IA Gemini 2.5 Flash para estimaciones de préstamo y divulgaciones de cierre.
+- Gráfico interactivo de doble curva con delta en tiempo real de fecha de pago e intereses ahorrados.
+- Widgets de Glance y accesos directos en la pantalla de inicio.
+- Arquitectura 100% offline con sincronización en la nube opcional y segura vía Firebase.
+- Sin anuncios y sin suscripciones obligatorias para la modelización completa.

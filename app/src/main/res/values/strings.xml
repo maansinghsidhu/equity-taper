@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">Track home equity, payoff countdown, and interest saved from your home screen.</string>
+    <string name="shortcut_extra_sim_short">Extra Sim</string>
+    <string name="shortcut_extra_sim_long">Extra Payment &amp; Recast Simulator</string>
+    <string name="shortcut_refi_check_short">Refi Check</string>
+    <string name="shortcut_refi_check_long">Refinance Breakeven Analyzer</string>
+</resources>

@@ -1,0 +1,12 @@
+EquityTaper adalah alat tingkat profesional untuk amortisasi KPR, pemotongan pokok dua mingguan, dan analisis titik impas refinancing yang dikembangkan oleh Northfield Software LTD. Dirancang bagi pemilik rumah yang ingin memangkas tahun pinjaman dan menghemat bunga secara signifikan, EquityTaper memberikan pemodelan keuangan presisi hingga sen secara lokal di perangkat Anda dengan privasi penuh tanpa kredensial bank.
+
+### Fitur Utama:
+- Mesin amortisasi KPR akurat hingga sen untuk suku bunga tetap dan mengambang.
+- Pemotongan pembayaran dua mingguan dan pengurangan pokok sekaligus dengan simulasi recast.
+- Pelacakan otomatis penghapusan PMI (asuransi kredit) pada LTV 78% dan 80%.
+- Analisis titik impas NPV refinancing memperhitungkan biaya penutupan dan poin diskon.
+- Parser AI Gemini 2.5 Flash untuk estimasi pinjaman dan dokumen penutupan.
+- Grafik interaktif kurva ganda dengan delta real-time tanggal pelunasan dan penghematan bunga.
+- Widget Glance dan pintasan layar beranda.
+- Arsitektur 100% offline dengan sinkronisasi awan opsional yang aman via Firebase.
+- Tanpa iklan dan tanpa langganan wajib untuk pemodelan amortisasi lengkap.

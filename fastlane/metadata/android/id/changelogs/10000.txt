@@ -1,0 +1,1 @@
+Rilis perdana EquityTaper: amortisasi KPR akurat, pembayaran dua mingguan, recast, dan analisis refinancing.

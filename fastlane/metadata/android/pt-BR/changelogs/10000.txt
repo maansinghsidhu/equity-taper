@@ -1,0 +1,1 @@
+Lançamento inicial do EquityTaper: amortização exata, pagamentos quinzenais, recast e análise de refinanciamento.
