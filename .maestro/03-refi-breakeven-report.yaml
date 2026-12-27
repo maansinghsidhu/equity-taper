@@ -41,7 +41,10 @@ appId: com.northfield.equitytaper
     timeout: 8000
 - tapOn:
     id: "button_parse_disclosure"
-- extendedWaitUntil:
-    visible: "Add Parsed Terms to Refi Matrix"
-    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "button_apply_parsed_refi"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "Add Parsed Terms to Refi Matrix"
 - takeScreenshot: "03-refi-breakeven-report"

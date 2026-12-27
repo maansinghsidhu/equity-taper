@@ -428,7 +428,9 @@ private fun ParsedDisclosurePreview(
     Spacer(modifier = Modifier.height(6.dp))
     OutlinedButton(
         onClick = onApplyAsRefi,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .testTag("button_apply_parsed_refi"),
     ) {
         Text("Add Parsed Terms to Refi Matrix")
     }

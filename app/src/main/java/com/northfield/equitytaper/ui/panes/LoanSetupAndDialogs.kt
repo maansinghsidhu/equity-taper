@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.northfield.equitytaper.data.billing.AppTier
@@ -183,6 +186,7 @@ private fun ConfirmDeleteLoanDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("Delete \"$loanName\"?") },
         text = { Text("This removes the local loan schedule and its refinance quotes.") },
         confirmButton = {
@@ -216,6 +220,7 @@ fun CreateLoanDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("Create Mortgage Schedule") },
         text = {
             CreateLoanFieldsColumn(
@@ -381,6 +386,7 @@ fun AddRefiScenarioDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("Add Refinance Quote") },
         text = {
             AddRefiFieldsColumn(
@@ -520,7 +526,12 @@ fun ProPaywallSheet(
     onRestore: () -> Unit,
 ) {
     val activity = LocalActivity.current
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -618,7 +629,12 @@ fun SettingsAndSyncSheet(
     onExportJsonBackup: () -> Unit,
     onImportJsonBackup: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
