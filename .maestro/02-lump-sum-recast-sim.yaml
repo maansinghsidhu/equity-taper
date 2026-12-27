@@ -1,0 +1,26 @@
+appId: com.northfield.equitytaper
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "telemetry_months_shaved"
+    timeout: 15000
+- tapOn:
+    id: "cadence_toggle_biweekly"
+- scrollUntilVisible:
+    element:
+      id: "button_apply_lump_sum"
+    direction: DOWN
+    timeout: 8000
+- tapOn:
+    id: "button_apply_lump_sum"
+- tapOn:
+    id: "pane_tab_SCHEDULE"
+- extendedWaitUntil:
+    visible:
+      id: "button_export_csv"
+    timeout: 5000
+- assertVisible:
+    id: "button_export_pdf"
+- takeScreenshot: "02-lump-sum-recast-sim"

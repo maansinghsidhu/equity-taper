@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.northfield.equitytaper.domain.model.AmortizationRow
 import com.northfield.equitytaper.domain.model.AmortizationSummary
@@ -136,10 +137,30 @@ private fun LedgerHeaderRow() {
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text("MO", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(0.6f))
-        Text("PRIN", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1.1f))
-        Text("INT", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1.0f))
-        Text("BALANCE", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1.3f))
+        Text(
+            text = "MO",
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.weight(0.55f),
+        )
+        Text(
+            text = "PRIN",
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.weight(1.1f),
+        )
+        Text(
+            text = "INT",
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.weight(1.0f),
+        )
+        Text(
+            text = "BALANCE",
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.weight(1.35f),
+        )
     }
 }
 
@@ -170,24 +191,35 @@ private fun LedgerDataRow(
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.6f),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.weight(0.55f),
         )
         Text(
             text = currency.format(row.principalPaidCents / 100.0),
             style = MaterialTheme.typography.bodySmall.merge(TabularTelemetryStyle),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1.1f),
         )
         Text(
             text = currency.format(row.interestPaidCents / 100.0),
             style = MaterialTheme.typography.bodySmall.merge(TabularTelemetryStyle),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1.0f),
         )
         Text(
             text = currency.format(row.endingBalanceCents / 100.0),
             style = MaterialTheme.typography.bodySmall.merge(TabularTelemetryStyle),
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1.3f),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1.35f),
         )
     }
 }

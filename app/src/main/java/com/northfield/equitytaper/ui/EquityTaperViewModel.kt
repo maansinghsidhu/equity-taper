@@ -3,9 +3,11 @@ package com.northfield.equitytaper.ui
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.lifecycle.AbstractSavedStateViewModelFactory
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.savedstate.SavedStateRegistryOwner
 import com.northfield.equitytaper.EquityTaperApplication
 import com.northfield.equitytaper.data.billing.AppTier
 import com.northfield.equitytaper.data.billing.BillingUiState
@@ -103,9 +105,20 @@ class EquityTaperViewModel(
     private val authManager: FirebaseAuthManager,
     private val cloudSyncRepo: CloudSyncRepository,
     private val parserRepo: ClosingDisclosureParserRepository,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
-    private val draftSim = MutableStateFlow(DraftSimState())
+    private val draftSim = MutableStateFlow(
+        DraftSimState(
+            inspectedMonth = savedStateHandle[KEY_INSPECTED_MONTH] ?: 12,
+            activePane = savedStateHandle.get<String>(KEY_ACTIVE_PANE)
+                ?.let { runCatching { WorkbenchPane.valueOf(it) }.getOrNull() }
+                ?: WorkbenchPane.CURTAIL,
+            lumpSumDraftCents = savedStateHandle[KEY_LUMP_SUM_CENTS] ?: 10_000_00L,
+            lumpSumMonthDraft = savedStateHandle[KEY_LUMP_SUM_MONTH] ?: 12,
+            lumpSumRecastDraft = savedStateHandle[KEY_LUMP_SUM_RECAST] ?: true,
+        ),
+    )
     private val overlay = MutableStateFlow(OverlayState())
 
     private val activeLoanAndScenarios = combine(
@@ -188,11 +201,14 @@ class EquityTaperViewModel(
     }
 
     fun selectPane(pane: WorkbenchPane) {
+        savedStateHandle[KEY_ACTIVE_PANE] = pane.name
         draftSim.value = draftSim.value.copy(activePane = pane)
     }
 
     fun scrubToMonth(monthIndex: Int) {
-        draftSim.value = draftSim.value.copy(inspectedMonth = monthIndex.coerceAtLeast(1))
+        val clamped = monthIndex.coerceAtLeast(1)
+        savedStateHandle[KEY_INSPECTED_MONTH] = clamped
+        draftSim.value = draftSim.value.copy(inspectedMonth = clamped)
     }
 
     fun updateExtraMonthlyDraft(cents: Long) {
@@ -217,10 +233,16 @@ class EquityTaperViewModel(
 
     fun updateLumpSumDraft(amountCents: Long? = null, monthIndex: Int? = null, recast: Boolean? = null) {
         val current = draftSim.value
+        val nextAmount = amountCents?.coerceAtLeast(0L) ?: current.lumpSumDraftCents
+        val nextMonth = monthIndex?.coerceAtLeast(1) ?: current.lumpSumMonthDraft
+        val nextRecast = recast ?: current.lumpSumRecastDraft
+        savedStateHandle[KEY_LUMP_SUM_CENTS] = nextAmount
+        savedStateHandle[KEY_LUMP_SUM_MONTH] = nextMonth
+        savedStateHandle[KEY_LUMP_SUM_RECAST] = nextRecast
         draftSim.value = current.copy(
-            lumpSumDraftCents = amountCents?.coerceAtLeast(0L) ?: current.lumpSumDraftCents,
-            lumpSumMonthDraft = monthIndex?.coerceAtLeast(1) ?: current.lumpSumMonthDraft,
-            lumpSumRecastDraft = recast ?: current.lumpSumRecastDraft,
+            lumpSumDraftCents = nextAmount,
+            lumpSumMonthDraft = nextMonth,
+            lumpSumRecastDraft = nextRecast,
         )
     }
 
@@ -325,39 +347,42 @@ class EquityTaperViewModel(
         saveRefiScenario(scenario)
     }
 
-    fun exportCsvFile(context: Context): File? {
+    fun exportCsvAsync(context: Context, onReady: (File) -> Unit) {
         val loan = uiState.value.activeLoan
         val summary = uiState.value.summary
-        return if (loan != null && summary != null) {
-            val csv = CsvAmortizationCodec.exportScheduleCsv(loan.name, summary)
-            val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-            val file = File(dir, "EquityTaper_Schedule.csv")
-            file.writeText(csv, Charsets.UTF_8)
+        if (loan == null || summary == null) return
+        viewModelScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                val csv = CsvAmortizationCodec.exportScheduleCsv(loan.name, summary)
+                val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+                File(dir, "EquityTaper_Schedule.csv").apply { writeText(csv, Charsets.UTF_8) }
+            }
             overlay.value = overlay.value.copy(statusMessage = "Exported ${summary.rows.size}-month CSV.")
-            file
-        } else {
-            null
+            onReady(file)
         }
     }
 
-    fun exportPdfReport(context: Context): File? {
+    fun exportPdfAsync(context: Context, onReady: (File) -> Unit) {
         val loan = uiState.value.activeLoan
         val summary = uiState.value.summary
-        return when {
+        val refis = uiState.value.refiEvaluations
+        when {
             !uiState.value.isPro -> {
                 overlay.value = overlay.value.copy(showPaywallSheet = true)
-                null
             }
-            loan == null || summary == null -> null
-            else -> {
-                val file = PdfReportExporter.generateBrandedReport(
-                    context = context,
-                    loan = loan,
-                    summary = summary,
-                    refiEvaluations = uiState.value.refiEvaluations,
-                )
-                overlay.value = overlay.value.copy(statusMessage = "Generated Branded PDF Dossier.")
-                file
+            loan != null && summary != null -> {
+                viewModelScope.launch {
+                    val file = withContext(Dispatchers.IO) {
+                        PdfReportExporter.generateBrandedReport(
+                            context = context,
+                            loan = loan,
+                            summary = summary,
+                            refiEvaluations = refis,
+                        )
+                    }
+                    overlay.value = overlay.value.copy(statusMessage = "Generated Branded PDF Dossier.")
+                    onReady(file)
+                }
             }
         }
     }
@@ -445,11 +470,15 @@ class EquityTaperViewModel(
 
     fun clearStatusMessage() {
         overlay.value = overlay.value.copy(statusMessage = null)
+        entitlementRepo.clearStatusMessage()
     }
 
-    class Factory(private val app: EquityTaperApplication) : ViewModelProvider.Factory {
+    class Factory(
+        private val app: EquityTaperApplication,
+        owner: SavedStateRegistryOwner,
+    ) : AbstractSavedStateViewModelFactory(owner, null) {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+        override fun <T : ViewModel> create(key: String, modelClass: Class<T>, handle: SavedStateHandle): T =
             EquityTaperViewModel(
                 repo = app.mortgageRepository,
                 prefsRepo = app.preferencesRepository,
@@ -457,6 +486,15 @@ class EquityTaperViewModel(
                 authManager = app.authManager,
                 cloudSyncRepo = app.cloudSyncRepository,
                 parserRepo = app.disclosureParserRepository,
+                savedStateHandle = handle,
             ) as T
+    }
+
+    companion object {
+        private const val KEY_ACTIVE_PANE = "active_pane"
+        private const val KEY_INSPECTED_MONTH = "inspected_month"
+        private const val KEY_LUMP_SUM_CENTS = "lump_sum_cents"
+        private const val KEY_LUMP_SUM_MONTH = "lump_sum_month"
+        private const val KEY_LUMP_SUM_RECAST = "lump_sum_recast"
     }
 }

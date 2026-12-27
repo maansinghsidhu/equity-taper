@@ -93,7 +93,7 @@ class EquityTaperRepository(
         prefs.markSampleSeeded()
     }
 
-    suspend fun saveLoan(loan: MortgageInput) {
+    suspend fun saveLoan(loan: MortgageInput, notifyWidget: Boolean = true) {
         val now = System.currentTimeMillis()
         val stamped = loan.copy(
             id = loan.id.ifBlank { UUID.randomUUID().toString() },
@@ -111,7 +111,7 @@ class EquityTaperRepository(
         }
         dao.replaceLoanWithLumpSums(stamped.toEntity(), lumpEntities)
         prefs.setActiveLoanId(stamped.id)
-        onLoansChanged()
+        if (notifyWidget) onLoansChanged()
     }
 
     suspend fun deleteLoan(loanId: String) {
@@ -150,13 +150,18 @@ class EquityTaperRepository(
         val parsed = CsvAmortizationCodec.decodeBackupJson(rawJson)
         return parsed.map { payload ->
             for (loan in payload.loans) {
-                saveLoan(loan)
+                saveLoan(loan, notifyWidget = false)
             }
-            val targetLoanId = payload.loans.firstOrNull()?.id
-            if (targetLoanId != null) {
-                for (scenario in payload.refiScenarios) {
+            val fallbackLoanId = payload.loans.firstOrNull()?.id
+            val validLoanIds = payload.loans.map { it.id }.toSet()
+            for (scenario in payload.refiScenarios) {
+                val targetLoanId = scenario.loanId.takeIf { it in validLoanIds } ?: fallbackLoanId
+                if (targetLoanId != null) {
                     saveRefiScenario(targetLoanId, scenario)
                 }
+            }
+            if (payload.loans.isNotEmpty()) {
+                onLoansChanged()
             }
             payload.loans.size
         }

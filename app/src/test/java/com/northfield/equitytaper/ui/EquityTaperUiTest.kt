@@ -59,6 +59,7 @@ class EquityTaperUiTest {
                 isDebugPreviewEnabled = enabled,
             )
         }
+        override fun clearStatusMessage() = Unit
     }
 
     private fun buildViewModel(): EquityTaperViewModel {

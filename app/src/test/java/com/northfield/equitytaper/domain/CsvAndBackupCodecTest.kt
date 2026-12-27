@@ -17,6 +17,7 @@ class CsvAndBackupCodecTest {
         assertEquals("'-1+1", CsvAmortizationCodec.sanitizeCsvCell("-1+1"))
         assertEquals("'@IMPORT", CsvAmortizationCodec.sanitizeCsvCell("@IMPORT"))
         assertEquals("'\t=1", CsvAmortizationCodec.sanitizeCsvCell("\t=1"))
+        assertEquals("'\tHello", CsvAmortizationCodec.sanitizeCsvCell("\tHello"))
         assertEquals("\"Oak, St Loan\"", CsvAmortizationCodec.sanitizeCsvCell("Oak, St Loan"))
     }
 

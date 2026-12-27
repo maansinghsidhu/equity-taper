@@ -1,0 +1,28 @@
+appId: com.northfield.equitytaper
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "telemetry_months_shaved"
+    timeout: 15000
+- assertVisible:
+    id: "amortization_canvas"
+- tapOn:
+    id: "pane_tab_LOANS"
+- extendedWaitUntil:
+    visible:
+      id: "button_add_loan"
+    timeout: 5000
+- tapOn:
+    id: "button_add_loan"
+- extendedWaitUntil:
+    visible:
+      id: "input_loan_name"
+    timeout: 5000
+- tapOn:
+    id: "button_confirm_create_loan"
+- extendedWaitUntil:
+    visible: "Home Purchase 30Y"
+    timeout: 8000
+- takeScreenshot: "01-loan-amortization-setup"

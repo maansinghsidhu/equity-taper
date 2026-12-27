@@ -93,6 +93,7 @@ data class RefiScenarioInput(
     val rollClosingCostsIntoLoan: Boolean = false,
     val discountRateBps: Int = 450,
     val updatedAtMillis: Long = 0L,
+    val loanId: String = "",
 )
 
 data class RefiEvaluation(

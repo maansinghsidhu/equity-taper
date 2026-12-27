@@ -318,18 +318,19 @@ private fun DrawScope.drawMilestones(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InspectedMonthStrip(
     row: AmortizationRow,
     currency: NumberFormat,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(10.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Column {
             Text(
@@ -343,7 +344,7 @@ private fun InspectedMonthStrip(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        Column(horizontalAlignment = Alignment.End) {
+        Column {
             Text(
                 text = "P: ${currency.format(row.principalPaidCents / 100.0)}  " +
                     "I: ${currency.format(row.interestPaidCents / 100.0)}",
