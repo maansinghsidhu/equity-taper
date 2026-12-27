@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">Acompanhe o patrimônio líquido do imóvel, contagem regressiva para quitação e juros economizados na tela inicial.</string>
+    <string name="shortcut_extra_sim_short">Pag. Extra</string>
+    <string name="shortcut_extra_sim_long">Simulador de Pagamento Extra e Recálculo</string>
+    <string name="shortcut_refi_check_short">Verif. Refin.</string>
+    <string name="shortcut_refi_check_long">Analisador de Ponto de Equilíbrio de Refinanciamento</string>
+</resources>

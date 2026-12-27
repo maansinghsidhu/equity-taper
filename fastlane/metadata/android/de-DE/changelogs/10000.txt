@@ -1,0 +1,1 @@
+Erste Version von EquityTaper: exakte Hypothekentilgung, zweiwöchentliche Zahlungen, Recast und Refinanzierungsanalyse.

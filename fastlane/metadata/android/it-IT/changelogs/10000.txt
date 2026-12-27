@@ -1,0 +1,1 @@
+Primo rilascio di EquityTaper: ammortamento esatto del mutuo, pagamenti quindicinali, ricalcolo e analisi di rifinanziamento.

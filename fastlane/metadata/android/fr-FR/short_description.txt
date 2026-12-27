@@ -1,0 +1,1 @@
+Amortissement exact, échéances bihebdomadaires et analyse de refinancement.

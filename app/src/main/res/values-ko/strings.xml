@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">홈 화면에서 주택 지분, 상환 카운트다운, 절약된 이자를 추적하세요.</string>
+    <string name="shortcut_extra_sim_short">추가 상환</string>
+    <string name="shortcut_extra_sim_long">추가 상환 및 조건 변경 시뮬레이터</string>
+    <string name="shortcut_refi_check_short">대환 확인</string>
+    <string name="shortcut_refi_check_long">주택담보대출 대환 손익분기점 분석기</string>
+</resources>

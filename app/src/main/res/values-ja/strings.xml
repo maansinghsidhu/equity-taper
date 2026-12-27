@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">ホーム画面で持ち家 Equity、完済までのカウントダウン、節約された利息を確認できます。</string>
+    <string name="shortcut_extra_sim_short">追加返済シミュ</string>
+    <string name="shortcut_extra_sim_long">追加返済＆条件変更シミュレーター</string>
+    <string name="shortcut_refi_check_short">借換チェック</string>
+    <string name="shortcut_refi_check_long">住宅ローン借換え損益分岐点分析ツール</string>
+</resources>

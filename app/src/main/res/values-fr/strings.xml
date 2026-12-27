@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">Suivez la valeur nette de votre propriété, le compte à rebours de remboursement et les intérêts économisés sur votre écran d\'accueil.</string>
+    <string name="shortcut_extra_sim_short">Paiement Ext.</string>
+    <string name="shortcut_extra_sim_long">Simulateur de Paiement Extra et de Recalcul</string>
+    <string name="shortcut_refi_check_short">Vérif. Refin.</string>
+    <string name="shortcut_refi_check_long">Analyseur de Seuil de Rentabilité du Refinancement</string>
+</resources>

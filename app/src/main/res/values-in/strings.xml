@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">Pantau ekuitas rumah, hitung mundur pelunasan, dan penghematan bunga langsung dari layar utama.</string>
+    <string name="shortcut_extra_sim_short">Sim. Tambahan</string>
+    <string name="shortcut_extra_sim_long">Simulator Pembayaran Ekstra dan Rekalkulasi</string>
+    <string name="shortcut_refi_check_short">Cek Refin.</string>
+    <string name="shortcut_refi_check_long">Analisis Titik Impas Refinancing KPR</string>
+</resources>

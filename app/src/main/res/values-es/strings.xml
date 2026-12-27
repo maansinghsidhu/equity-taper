@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">Realice un seguimiento del valor líquido de la vivienda, la cuenta regresiva de pago y los intereses ahorrados desde su pantalla de inicio.</string>
+    <string name="shortcut_extra_sim_short">Sim. Extra</string>
+    <string name="shortcut_extra_sim_long">Simulador de Pago Extra y Recálculo</string>
+    <string name="shortcut_refi_check_short">Verif. Refinanc.</string>
+    <string name="shortcut_refi_check_long">Analizador de Punto de Equilibrio de Refinanciación</string>
+</resources>

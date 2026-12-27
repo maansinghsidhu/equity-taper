@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EquityTaper</string>
+    <string name="widget_description">تتبع حقوق الملكية العقارية، والعد التنازلي للسداد، والفوائد المُوَفَّرة من شاشتك الرئيسية.</string>
+    <string name="shortcut_extra_sim_short">سداد إضافي</string>
+    <string name="shortcut_extra_sim_long">محاكاة السداد الإضافي وإعادة جدولة القرض</string>
+    <string name="shortcut_refi_check_short">فحص إعادة التمويل</string>
+    <string name="shortcut_refi_check_long">محلل نقطة التعادل لإعادة تمويل الرهن العقاري</string>
+</resources>

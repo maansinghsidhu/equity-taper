@@ -1,0 +1,1 @@
+Première version d'EquityTaper : amortissement exact, paiements bihebdomadaires, recalcul et analyse de refinancement.

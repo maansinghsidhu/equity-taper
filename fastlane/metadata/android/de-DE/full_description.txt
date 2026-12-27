@@ -1,0 +1,12 @@
+EquityTaper ist das professionelle Werkzeug für Hypothekentilgung, zweiwöchentliche Sondertilgungen und Refinanzierungs-Break-Even-Analyse von Northfield Software LTD. Entwickelt für Hausbesitzer, die Jahre von ihrer Hypothek streichen und Tausende bei den Zinsen sparen möchten, bietet EquityTaper centgenaue Finanzmodellierung lokal auf Ihrem Gerät bei voller Datenschutzgarantie und ohne Bankzugangsdaten.
+
+### Hauptfunktionen:
+- Centgenauer Hypothekentilgungsmotor für feste und variable Zinssätze.
+- Zweiwöchentliche Tilgungsraten und einmalige Kapitalsenkungen mit Kreditneuberechnungssimulation (Recast).
+- Automatisierte Überwachung des PMI-Wegfalls bei Erreichen von 78 % und 80 % LTV.
+- Refinanzierungs-Break-Even-Analysator unter Berücksichtigung von Nebenkosten und Disagio-Punkten.
+- Gemini 2.5 Flash KI-Kreditkostenvoranschlag- und Abschlussdokumenten-Parser.
+- Interaktives Zwei-Kurven-Diagramm mit Live-Delta für Tilgungsdatum und eingesparte Zinsen.
+- Glance-Widgets und App-Verknüpfungen auf dem Startbildschirm.
+- 100 % Offline-Architektur mit optionaler, sicherer Cloud-Synchronisierung über Firebase.
+- Keine Werbung und keine Abonnements für die vollständige Amortisationsmodellierung erforderlich.

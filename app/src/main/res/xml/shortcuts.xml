@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="extra_payment_sim"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_curtail"
+        android:shortcutShortLabel="@string/shortcut_extra_sim_short"
+        android:shortcutLongLabel="@string/shortcut_extra_sim_long">
+        <intent
+            android:action="com.northfield.equitytaper.ACTION_EXTRA_SIM"
+            android:targetPackage="com.northfield.equitytaper"
+            android:targetClass="com.northfield.equitytaper.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="refi_breakeven_check"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_refi"
+        android:shortcutShortLabel="@string/shortcut_refi_check_short"
+        android:shortcutLongLabel="@string/shortcut_refi_check_long">
+        <intent
+            android:action="com.northfield.equitytaper.ACTION_REFI_CHECK"
+            android:targetPackage="com.northfield.equitytaper"
+            android:targetClass="com.northfield.equitytaper.MainActivity" />
+    </shortcut>
+</shortcuts>

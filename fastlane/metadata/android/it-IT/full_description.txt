@@ -1,0 +1,12 @@
+EquityTaper è lo strumento di livello professionale per l'ammortamento del mutuo, l'abbattimento quindicinale del capitale e l'analisi del punto di pareggio per il rifinanziamento, sviluppato da Northfield Software LTD. Progettato per i proprietari di casa che desiderano tagliare anni dal proprio mutuo e risparmiare migliaia in interessi, EquityTaper offre modelli finanziari al centesimo in locale con totale privacy e senza credenziali bancarie.
+
+### Caratteristiche Principali:
+- Motore di ammortamento del mutuo preciso al centesimo per tassi fissi e variabili.
+- Abbattimento quindicinale e riduzione del capitale con simulazione di ricalcolo della rata (recast).
+- Monitoraggio automatizzato della cancellazione dell'assicurazione PMI al raggiungimento del 78% e 80% LTV.
+- Analizzatore di break-even per il rifinanziamento inclusivo di costi di chiusura e punti sconto.
+- Lettore IA Gemini 2.5 Flash per stime di prestito e documenti di chiusura.
+- Grafico interattivo a doppia curva con delta in tempo reale su data di estinzione e interessi risparmiati.
+- Widget Glance e scorciatoie per la schermata iniziale.
+- Architettura 100% offline con sincronizzazione cloud opzionale e sicura tramite Firebase.
+- Zero annunci e nessuna sottoscrizione obbligatoria per la modellazione completa dell'ammortamento.

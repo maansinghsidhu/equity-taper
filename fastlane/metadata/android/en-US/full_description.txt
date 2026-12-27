@@ -1,0 +1,12 @@
+EquityTaper is the professional-grade mortgage amortization, biweekly curtailment, and refinance breakeven workbench engineered by Northfield Software LTD. Designed for homeowners seeking to slash years off their mortgage and save tens of thousands in interest, EquityTaper delivers exact-cent financial modeling locally on your device with complete privacy and zero bank credentials required.
+
+### Core Features:
+- Exact-cent mortgage amortization engine for fixed and adjustable-rate mortgages.
+- Biweekly payment curtailment and lump-sum principal reduction with payment recast simulation.
+- Automated 78% and 80% LTV PMI (Private Mortgage Insurance) drop-off tracking.
+- NPV refinance breakeven analyzer accounting for closing costs, discount points, and new APRs.
+- Gemini 2.5 Flash AI Loan Estimate &amp; Closing Disclosure parser for instant document analysis.
+- Dual-Curve principal vs. interest interactive graph with live payoff-date and interest-saved deltas.
+- Glance home equity widgets and home screen app shortcuts.
+- 100% offline-first architecture with optional secure multi-device cloud sync via Firebase.
+- Zero ads, zero subscriptions required for complete amortization modeling.
