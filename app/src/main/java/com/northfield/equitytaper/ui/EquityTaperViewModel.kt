@@ -97,16 +97,27 @@ private data class OverlayState(
     val isLoading: Boolean = true,
 )
 
+data class EquityTaperServices(
+    val repo: EquityTaperRepository,
+    val prefsRepo: UserPreferencesRepository,
+    val entitlementRepo: EntitlementRepository,
+    val authManager: FirebaseAuthManager,
+    val cloudSyncRepo: CloudSyncRepository,
+    val parserRepo: ClosingDisclosureParserRepository,
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class EquityTaperViewModel(
-    private val repo: EquityTaperRepository,
-    private val prefsRepo: UserPreferencesRepository,
-    private val entitlementRepo: EntitlementRepository,
-    private val authManager: FirebaseAuthManager,
-    private val cloudSyncRepo: CloudSyncRepository,
-    private val parserRepo: ClosingDisclosureParserRepository,
+    private val services: EquityTaperServices,
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
+
+    private val repo get() = services.repo
+    private val prefsRepo get() = services.prefsRepo
+    private val entitlementRepo get() = services.entitlementRepo
+    private val authManager get() = services.authManager
+    private val cloudSyncRepo get() = services.cloudSyncRepo
+    private val parserRepo get() = services.parserRepo
 
     private val draftSim = MutableStateFlow(
         DraftSimState(
@@ -480,12 +491,14 @@ class EquityTaperViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(key: String, modelClass: Class<T>, handle: SavedStateHandle): T =
             EquityTaperViewModel(
-                repo = app.mortgageRepository,
-                prefsRepo = app.preferencesRepository,
-                entitlementRepo = app.entitlementRepository,
-                authManager = app.authManager,
-                cloudSyncRepo = app.cloudSyncRepository,
-                parserRepo = app.disclosureParserRepository,
+                services = EquityTaperServices(
+                    repo = app.mortgageRepository,
+                    prefsRepo = app.preferencesRepository,
+                    entitlementRepo = app.entitlementRepository,
+                    authManager = app.authManager,
+                    cloudSyncRepo = app.cloudSyncRepository,
+                    parserRepo = app.disclosureParserRepository,
+                ),
                 savedStateHandle = handle,
             ) as T
     }

@@ -75,12 +75,14 @@ class EquityTaperUiTest {
         val sync = CloudSyncRepository(context, repo, auth, prefs)
         val parser = ClosingDisclosureParserRepository(context)
         return EquityTaperViewModel(
-            repo = repo,
-            prefsRepo = prefs,
-            entitlementRepo = FakeEntitlementRepository(),
-            authManager = auth,
-            cloudSyncRepo = sync,
-            parserRepo = parser,
+            services = EquityTaperServices(
+                repo = repo,
+                prefsRepo = prefs,
+                entitlementRepo = FakeEntitlementRepository(),
+                authManager = auth,
+                cloudSyncRepo = sync,
+                parserRepo = parser,
+            ),
         )
     }
 

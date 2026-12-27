@@ -311,7 +311,9 @@ private fun SplitPaneInspectorContent(
     onExportPdf: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= 600.dp) {
+        val isWideSplitPane = maxWidth >= 600.dp
+        val isShortViewport = maxHeight < 660.dp
+        if (isWideSplitPane) {
             Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(
                     modifier = Modifier
@@ -335,7 +337,7 @@ private fun SplitPaneInspectorContent(
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
-                val compactScrollModifier = if (maxHeight < 660.dp) {
+                val compactScrollModifier = if (isShortViewport) {
                     Modifier.weight(0.44f, fill = false).verticalScroll(rememberScrollState())
                 } else {
                     Modifier

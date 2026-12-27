@@ -34,8 +34,8 @@ object CsvAmortizationCodec {
             .replace('\n', ' ')
             .replace('\r', ' ')
         val trimmed = cleaned.trimStart()
-        val startsWithFormula = (cleaned.firstOrNull() in formulaPrefixes) ||
-            (trimmed.firstOrNull() in formulaPrefixes)
+        val startsWithFormula = (cleaned.firstOrNull()?.let { it in formulaPrefixes } == true) ||
+            (trimmed.firstOrNull()?.let { it in formulaPrefixes } == true)
         val neutralized = if (startsWithFormula) "'$cleaned" else cleaned
         return if (neutralized.contains(',') || neutralized.contains('"')) {
             "\"${neutralized.replace("\"", "\"\"")}\""
