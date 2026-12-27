@@ -140,9 +140,9 @@ class EquityPayoffWidget : GlanceAppWidget() {
             val summary = MortgageAmortizationEngine.generateSummary(loan)
             val years = summary.acceleratedMonths / 12
             val months = summary.acceleratedMonths % 12
+            val equityCents = (loan.homeValueCents - loan.principalCents).coerceAtLeast(0L)
             val equityPct = if (loan.homeValueCents > 0L) {
-                (((loan.homeValueCents - loan.principalCents).coerceAtLeast(0L) * 100L) /
-                    loan.homeValueCents).toInt()
+                ((equityCents * 100L) / loan.homeValueCents).toInt()
             } else {
                 0
             }
