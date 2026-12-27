@@ -37,10 +37,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.northfield.equitytaper.R
 import com.northfield.equitytaper.domain.model.AmortizationRow
 import com.northfield.equitytaper.domain.model.AmortizationSummary
 import com.northfield.equitytaper.ui.theme.TabularTelemetryStyle
@@ -75,20 +77,24 @@ fun BlueprintTelemetryCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 MetricReadout(
-                    label = "MONTHS SHAVED",
-                    value = "${summary.monthsShaved} mo",
+                    label = stringResource(R.string.telemetry_months_shaved_label),
+                    value = stringResource(R.string.telemetry_months_shaved_value, summary.monthsShaved),
                     accentColor = MaterialTheme.colorScheme.primary,
                     tag = "telemetry_months_shaved",
                 )
                 MetricReadout(
-                    label = "INTEREST SAVED",
+                    label = stringResource(R.string.telemetry_interest_saved_label),
                     value = currency.format(summary.interestSavedCents / 100.0),
                     accentColor = MaterialTheme.colorScheme.secondary,
                     tag = "telemetry_interest_saved",
                 )
                 MetricReadout(
-                    label = "PAYOFF HORIZON",
-                    value = "${summary.acceleratedMonths / 12}y ${summary.acceleratedMonths % 12}m",
+                    label = stringResource(R.string.telemetry_payoff_horizon_label),
+                    value = stringResource(
+                        R.string.telemetry_payoff_horizon_value,
+                        summary.acceleratedMonths / 12,
+                        summary.acceleratedMonths % 12,
+                    ),
                     accentColor = MaterialTheme.colorScheme.onSurface,
                     tag = "telemetry_payoff_horizon",
                 )
@@ -142,6 +148,7 @@ fun SynchronizedAmortizationCanvas(
     var lastYearTick by remember { mutableIntStateOf(inspectedMonth / 12) }
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val surfaceBg = MaterialTheme.colorScheme.surfaceContainerLowest
+    val canvasDescription = stringResource(R.string.cd_amortization_canvas, inspectedMonth)
 
     val updateMonthFromX = { x: Float, width: Float ->
         val fraction = (x / width.coerceAtLeast(1f)).coerceIn(0f, 1f)
@@ -163,7 +170,7 @@ fun SynchronizedAmortizationCanvas(
             .border(1.dp, gridColor, RoundedCornerShape(12.dp))
             .testTag("amortization_canvas")
             .semantics {
-                contentDescription = "Synchronized amortization curve scrubber at month $inspectedMonth"
+                contentDescription = canvasDescription
             }
             .pointerInput(summary.rows.size) {
                 detectTapGestures { offset -> updateMonthFromX(offset.x, size.width.toFloat()) }
@@ -332,26 +339,37 @@ private fun InspectedMonthStrip(
     ) {
         Column {
             Text(
-                text = "MO ${row.monthIndex} (YR ${(row.monthIndex - 1) / 12 + 1})",
+                text = stringResource(
+                    R.string.inspected_month_year,
+                    row.monthIndex,
+                    (row.monthIndex - 1) / 12 + 1,
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = "Bal: ${currency.format(row.endingBalanceCents / 100.0)}",
+                text = stringResource(R.string.inspected_balance, currency.format(row.endingBalanceCents / 100.0)),
                 style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
         Column {
             Text(
-                text = "P: ${currency.format(row.principalPaidCents / 100.0)}  " +
-                    "I: ${currency.format(row.interestPaidCents / 100.0)}",
+                text = stringResource(
+                    R.string.inspected_principal_interest,
+                    currency.format(row.principalPaidCents / 100.0),
+                    currency.format(row.interestPaidCents / 100.0),
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            val pmiTag = if (row.pmiCents > 0L) "PMI ${currency.format(row.pmiCents / 100.0)}" else "PMI $0"
+            val pmiTag = if (row.pmiCents > 0L) {
+                stringResource(R.string.inspected_pmi_amount, currency.format(row.pmiCents / 100.0))
+            } else {
+                stringResource(R.string.inspected_pmi_zero)
+            }
             Text(
-                text = String.format(Locale.US, "LTV %.1f%% · %s", row.ltvBps / 100.0, pmiTag),
+                text = stringResource(R.string.inspected_ltv_pmi, row.ltvBps / 100.0, pmiTag),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.tertiary,
             )

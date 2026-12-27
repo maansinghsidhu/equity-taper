@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -46,7 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.northfield.equitytaper.R
 import com.northfield.equitytaper.data.firebase.ClosingDisclosureParserRepository
 import com.northfield.equitytaper.domain.model.ClosingDisclosureParseResult
 import com.northfield.equitytaper.domain.model.RefiEvaluation
@@ -118,9 +121,9 @@ private fun RefiHeaderRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Refinance & Points Matrix", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.refi_matrix_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "Evaluated at Month $inspectedMonth remaining balance",
+                text = stringResource(R.string.refi_evaluated_at_month, inspectedMonth),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -132,7 +135,8 @@ private fun RefiHeaderRow(
                 .testTag("button_add_refi"),
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
-            Text(" Quote", modifier = Modifier.padding(start = 4.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(stringResource(R.string.action_add_quote))
         }
     }
 }
@@ -152,10 +156,10 @@ private fun RefiQuotesSection(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("No refinance quotes yet", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.refi_empty_title), style = MaterialTheme.typography.titleSmall)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Add a lender quote or scan a Loan Estimate to compare NPV breakeven.",
+                    text = stringResource(R.string.refi_empty_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -193,9 +197,8 @@ private fun RefiQuoteCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(eval.scenario.lenderName, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = String.format(
-                            Locale.US,
-                            "%.3f%% · %dy · Pts %.2f%%",
+                        text = stringResource(
+                            R.string.refi_quote_specs,
                             eval.scenario.newRateBps / 100.0,
                             eval.scenario.newTermMonths / 12,
                             eval.scenario.discountPointsBps / 100.0,
@@ -205,7 +208,10 @@ private fun RefiQuoteCard(
                     )
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = "Delete refinance quote")
+                    Icon(
+                        Icons.Default.DeleteOutline,
+                        contentDescription = stringResource(R.string.cd_delete_refi_quote),
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -223,10 +229,14 @@ private fun RefiMetricsFlow(eval: RefiEvaluation, currency: NumberFormat) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Column {
-            Text("MONTHLY DELTA", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.refi_monthly_delta_label), style = MaterialTheme.typography.labelSmall)
             val deltaSign = if (eval.monthlySavingsCents >= 0) "+" else "-"
             Text(
-                text = "$deltaSign${currency.format(kotlin.math.abs(eval.monthlySavingsCents) / 100.0)}/mo",
+                text = stringResource(
+                    R.string.refi_monthly_delta_value,
+                    deltaSign,
+                    currency.format(kotlin.math.abs(eval.monthlySavingsCents) / 100.0),
+                ),
                 style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
                 color = if (eval.monthlySavingsCents >= 0) {
                     MaterialTheme.colorScheme.tertiary
@@ -236,15 +246,17 @@ private fun RefiMetricsFlow(eval: RefiEvaluation, currency: NumberFormat) {
             )
         }
         Column {
-            Text("NPV BREAKEVEN", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.refi_npv_breakeven_label), style = MaterialTheme.typography.labelSmall)
             Text(
-                text = eval.npvBreakevenMonth?.let { "Month $it" } ?: "Never",
+                text = eval.npvBreakevenMonth?.let {
+                    stringResource(R.string.pmi_month_value, it)
+                } ?: stringResource(R.string.refi_breakeven_never),
                 style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
                 color = MaterialTheme.colorScheme.secondary,
             )
         }
         Column {
-            Text("NET NPV GAIN", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.refi_net_npv_gain_label), style = MaterialTheme.typography.labelSmall)
             Text(
                 text = currency.format(eval.netNpvSavingsCents / 100.0),
                 style = MaterialTheme.typography.titleSmall.merge(TabularTelemetryStyle),
@@ -271,19 +283,20 @@ private fun ProMatrixUpsellCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "+$hiddenCount lender quote(s) in Multi-Lender Matrix",
+                    text = stringResource(R.string.refi_upsell_title, hiddenCount),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
                 Text(
-                    text = "Unlock side-by-side lender comparison with EquityTaper Pro.",
+                    text = stringResource(R.string.refi_upsell_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
             Button(onClick = onUpgradePro, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(Icons.Default.Lock, contentDescription = null)
-                Text(" Pro", modifier = Modifier.padding(start = 4.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.action_pro_short))
             }
         }
     }
@@ -328,11 +341,12 @@ private fun GeminiClosingDisclosureCard(
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(" Gemini 2.5 Flash Closing Disclosure Parser", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.gemini_parser_title), style = MaterialTheme.typography.titleMedium)
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Paste Loan Estimate text or pick a photo (zero storage permission).",
+                text = stringResource(R.string.gemini_parser_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -340,7 +354,7 @@ private fun GeminiClosingDisclosureCard(
             OutlinedTextField(
                 value = disclosureText,
                 onValueChange = { disclosureText = it },
-                label = { Text("Loan Estimate / Closing Disclosure Text") },
+                label = { Text(stringResource(R.string.gemini_input_label)) },
                 minLines = 2,
                 maxLines = 4,
                 modifier = Modifier.fillMaxWidth(),
@@ -393,7 +407,8 @@ private fun DisclosureActionButtons(
             if (isParsing) {
                 CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 6.dp))
             }
-            Text(if (isPro) "Extract Terms" else "Extract Terms (Pro)")
+            val extractRes = if (isPro) R.string.action_extract_terms else R.string.action_extract_terms_pro
+            Text(stringResource(extractRes))
         }
         OutlinedButton(
             onClick = onPickPhoto,
@@ -401,7 +416,8 @@ private fun DisclosureActionButtons(
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
             Icon(Icons.Default.ImageSearch, contentDescription = null)
-            Text(" Pick Photo", modifier = Modifier.padding(start = 4.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(stringResource(R.string.action_pick_photo))
         }
     }
 }
@@ -413,8 +429,13 @@ private fun ParsedDisclosurePreview(
     onApplyAsRefi: () -> Unit,
 ) {
     Spacer(modifier = Modifier.height(10.dp))
-    val summaryLine = "${parseResult.lenderName} · ${parseResult.aprBps / 100.0}% · " +
-        "${parseResult.termMonths / 12}y · Closing ${currency.format(parseResult.totalClosingCostsCents / 100.0)}"
+    val summaryLine = stringResource(
+        R.string.gemini_parsed_summary,
+        parseResult.lenderName,
+        (parseResult.aprBps / 100.0).toString(),
+        parseResult.termMonths / 12,
+        currency.format(parseResult.totalClosingCostsCents / 100.0),
+    )
     Text(
         text = summaryLine,
         style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle),
@@ -432,6 +453,6 @@ private fun ParsedDisclosurePreview(
             .heightIn(min = 48.dp)
             .testTag("button_apply_parsed_refi"),
     ) {
-        Text("Add Parsed Terms to Refi Matrix")
+        Text(stringResource(R.string.action_add_parsed_terms))
     }
 }

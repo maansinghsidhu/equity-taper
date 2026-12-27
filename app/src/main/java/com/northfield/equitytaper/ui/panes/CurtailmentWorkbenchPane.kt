@@ -30,7 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.northfield.equitytaper.R
 import com.northfield.equitytaper.domain.model.AmortizationSummary
 import com.northfield.equitytaper.domain.model.LumpSumCurtailment
 import com.northfield.equitytaper.domain.model.MortgageInput
@@ -108,12 +110,12 @@ private fun ExtraPrincipalCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Extra Monthly Principal",
+                    text = stringResource(R.string.curtail_extra_monthly_title),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = "${currency.format(loan.extraMonthlyCents / 100.0)}/mo",
+                    text = stringResource(R.string.curtail_per_month, currency.format(loan.extraMonthlyCents / 100.0)),
                     style = MaterialTheme.typography.titleMedium.merge(TabularTelemetryStyle),
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -136,13 +138,13 @@ private fun ExtraPrincipalCard(
                 FilterChip(
                     selected = loan.paymentCadence == PaymentCadence.MONTHLY,
                     onClick = { onCadenceChange(PaymentCadence.MONTHLY) },
-                    label = { Text("Monthly (12x)") },
+                    label = { Text(stringResource(R.string.cadence_monthly)) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
                 FilterChip(
                     selected = loan.paymentCadence == PaymentCadence.BIWEEKLY,
                     onClick = { onCadenceChange(PaymentCadence.BIWEEKLY) },
-                    label = { Text("Biweekly (13x eq.)") },
+                    label = { Text(stringResource(R.string.cadence_biweekly)) },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("cadence_toggle_biweekly"),
@@ -186,7 +188,7 @@ private fun LumpSumRecastCard(
                     .heightIn(min = 48.dp)
                     .testTag("button_apply_lump_sum"),
             ) {
-                Text("Apply Lump-Sum Event")
+                Text(stringResource(R.string.curtail_apply_button))
             }
             LumpSumAppliedList(
                 summary = summary,
@@ -213,7 +215,7 @@ private fun LumpSumSlidersBlock(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Lump-Sum & Recast Simulator",
+            text = stringResource(R.string.curtail_lump_sum_title),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
@@ -238,9 +240,12 @@ private fun LumpSumSlidersBlock(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Apply at Month $lumpSumMonthDraft", style = MaterialTheme.typography.bodyMedium)
         Text(
-            text = "Yr ${(lumpSumMonthDraft - 1) / 12 + 1}",
+            text = stringResource(R.string.curtail_apply_at_month, lumpSumMonthDraft),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = stringResource(R.string.curtail_year_label, (lumpSumMonthDraft - 1) / 12 + 1),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -257,9 +262,9 @@ private fun LumpSumSlidersBlock(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Recast Monthly P&I", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.curtail_recast_title), style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = "Re-amortize required payment across remaining term",
+                text = stringResource(R.string.curtail_recast_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -282,8 +287,11 @@ private fun LumpSumAppliedList(
     summary.recastMonthlyPAndICents?.let { recastPI ->
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Recast P&I: ${currency.format(recastPI / 100.0)}/mo " +
-                "(down from ${currency.format(summary.baselineMonthlyPAndICents / 100.0)})",
+            text = stringResource(
+                R.string.curtail_recast_summary,
+                currency.format(recastPI / 100.0),
+                currency.format(summary.baselineMonthlyPAndICents / 100.0),
+            ),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.tertiary,
         )
@@ -296,9 +304,18 @@ private fun LumpSumAppliedList(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            val baseRow = stringResource(
+                R.string.curtail_event_row,
+                event.monthIndex,
+                currency.format(event.amountCents / 100.0),
+            )
+            val recastSuffix = if (event.recastPayment) {
+                " ${stringResource(R.string.curtail_event_recast_tag)}"
+            } else {
+                ""
+            }
             Text(
-                text = "Mo ${event.monthIndex}: ${currency.format(event.amountCents / 100.0)}" +
-                    if (event.recastPayment) " (Recast)" else "",
+                text = "$baseRow$recastSuffix",
                 style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle),
                 modifier = Modifier.weight(1f),
             )
@@ -306,7 +323,7 @@ private fun LumpSumAppliedList(
                 onClick = { onRemoveLumpSum(event.id) },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = "Remove lump-sum event")
+                Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.cd_remove_lump_sum))
             }
         }
     }
@@ -324,23 +341,30 @@ private fun PmiDropOffCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text("PMI 80% / 78% LTV Drop-Off", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.pmi_card_title), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(4.dp))
             if (loan.pmiMonthlyCents <= 0L) {
                 Text(
-                    text = "No PMI active on this mortgage.",
+                    text = stringResource(R.string.pmi_none_active),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                val req = summary.eightyPercentLtvMonth?.let { "Month $it" } ?: "Already <= 80%"
-                val autoDrop = summary.pmiDroppedMonth?.let { "Month $it" } ?: "Already <= 78%"
+                val req = summary.eightyPercentLtvMonth?.let {
+                    stringResource(R.string.pmi_month_value, it)
+                } ?: stringResource(R.string.pmi_already_80)
+                val autoDrop = summary.pmiDroppedMonth?.let {
+                    stringResource(R.string.pmi_month_value, it)
+                } ?: stringResource(R.string.pmi_already_78)
                 Text(
-                    text = "80% Request Eligible: $req · 78% Auto-Drop: $autoDrop",
+                    text = stringResource(R.string.pmi_eligibility_line, req, autoDrop),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "Accelerated PMI Saved: ${currency.format(summary.pmiSavedCents / 100.0)}",
+                    text = stringResource(
+                        R.string.pmi_saved_line,
+                        currency.format(summary.pmiSavedCents / 100.0),
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.tertiary,
                 )

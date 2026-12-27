@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,9 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.northfield.equitytaper.R
 import com.northfield.equitytaper.domain.model.AmortizationRow
 import com.northfield.equitytaper.domain.model.AmortizationSummary
 import com.northfield.equitytaper.ui.theme.TabularTelemetryStyle
@@ -82,7 +85,8 @@ fun ScheduleLedgerPane(
                     .testTag("button_export_csv"),
             ) {
                 Icon(Icons.Default.Download, contentDescription = null)
-                Text(" Export CSV", modifier = Modifier.padding(start = 4.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.action_export_csv))
             }
             Button(
                 onClick = onExportPdf,
@@ -91,8 +95,9 @@ fun ScheduleLedgerPane(
                     .testTag("button_export_pdf"),
             ) {
                 Icon(Icons.Default.PictureAsPdf, contentDescription = null)
-                val label = if (isPro) " Branded PDF" else " Branded PDF (Pro)"
-                Text(label, modifier = Modifier.padding(start = 4.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                val labelRes = if (isPro) R.string.action_branded_pdf else R.string.action_branded_pdf_pro
+                Text(stringResource(labelRes))
             }
         }
 
@@ -138,25 +143,25 @@ private fun LedgerHeaderRow() {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = "MO",
+            text = stringResource(R.string.ledger_col_month),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             modifier = Modifier.weight(0.55f),
         )
         Text(
-            text = "PRIN",
+            text = stringResource(R.string.ledger_col_principal),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             modifier = Modifier.weight(1.1f),
         )
         Text(
-            text = "INT",
+            text = stringResource(R.string.ledger_col_interest),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             modifier = Modifier.weight(1.0f),
         )
         Text(
-            text = "BALANCE",
+            text = stringResource(R.string.ledger_col_balance),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             modifier = Modifier.weight(1.35f),

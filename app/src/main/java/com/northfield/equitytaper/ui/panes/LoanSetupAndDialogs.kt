@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,10 +49,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.northfield.equitytaper.R
 import com.northfield.equitytaper.data.billing.AppTier
 import com.northfield.equitytaper.data.billing.BillingUiState
 import com.northfield.equitytaper.data.billing.ProPlanId
@@ -94,7 +97,7 @@ fun LoanPortfolioPane(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Mortgage Profiles", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.loans_title), style = MaterialTheme.typography.titleMedium)
             Button(
                 onClick = onOpenNewLoan,
                 modifier = Modifier
@@ -102,7 +105,8 @@ fun LoanPortfolioPane(
                     .testTag("button_add_loan"),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
-                Text(" New Loan", modifier = Modifier.padding(start = 4.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.action_new_loan))
             }
         }
         loans.forEach { loan ->
@@ -158,8 +162,13 @@ private fun LoanRowCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(loan.name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "${currency.format(loan.principalCents / 100.0)} · " +
-                        "${loan.annualRateBps / 100.0}% · ${loan.termMonths / 12}y · ${loan.rateType.name}",
+                    text = stringResource(
+                        R.string.loan_card_specs,
+                        currency.format(loan.principalCents / 100.0),
+                        (loan.annualRateBps / 100.0).toString(),
+                        loan.termMonths / 12,
+                        loan.rateType.name,
+                    ),
                     style = MaterialTheme.typography.bodySmall.merge(TabularTelemetryStyle),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -167,12 +176,12 @@ private fun LoanRowCard(
             if (selected) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Active loan",
+                    contentDescription = stringResource(R.string.cd_active_loan),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
             IconButton(onClick = onRequestDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete loan")
+                Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.cd_delete_loan))
             }
         }
     }
@@ -187,15 +196,15 @@ private fun ConfirmDeleteLoanDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { testTagsAsResourceId = true },
-        title = { Text("Delete \"$loanName\"?") },
-        text = { Text("This removes the local loan schedule and its refinance quotes.") },
+        title = { Text(stringResource(R.string.dialog_delete_loan_title, loanName)) },
+        text = { Text(stringResource(R.string.dialog_delete_loan_body)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }
@@ -221,7 +230,7 @@ fun CreateLoanDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { testTagsAsResourceId = true },
-        title = { Text("Create Mortgage Schedule") },
+        title = { Text(stringResource(R.string.dialog_create_loan_title)) },
         text = {
             CreateLoanFieldsColumn(
                 name = name,
@@ -249,10 +258,10 @@ fun CreateLoanDialog(
                 },
                 modifier = Modifier.testTag("button_confirm_create_loan"),
             ) {
-                Text("Save Loan")
+                Text(stringResource(R.string.action_save_loan))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -281,14 +290,14 @@ private fun CreateLoanFieldsColumn(
         OutlinedTextField(
             value = name,
             onValueChange = onNameChange,
-            label = { Text("Loan Label") },
+            label = { Text(stringResource(R.string.field_loan_label)) },
             singleLine = true,
             modifier = Modifier.testTag("input_loan_name"),
         )
         OutlinedTextField(
             value = principalText,
             onValueChange = onPrincipalChange,
-            label = { Text("Loan Principal ($)") },
+            label = { Text(stringResource(R.string.field_loan_principal)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.testTag("input_loan_principal"),
@@ -296,14 +305,14 @@ private fun CreateLoanFieldsColumn(
         OutlinedTextField(
             value = homeValueText,
             onValueChange = onHomeValueChange,
-            label = { Text("Home Value ($)") },
+            label = { Text(stringResource(R.string.field_home_value)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
         )
         OutlinedTextField(
             value = rateText,
             onValueChange = onRateChange,
-            label = { Text("Interest Rate (%)") },
+            label = { Text(stringResource(R.string.field_interest_rate)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.testTag("input_loan_rate"),
@@ -311,14 +320,14 @@ private fun CreateLoanFieldsColumn(
         OutlinedTextField(
             value = termYearsText,
             onValueChange = onTermYearsChange,
-            label = { Text("Term (Years)") },
+            label = { Text(stringResource(R.string.field_term_years)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
         )
         OutlinedTextField(
             value = pmiText,
             onValueChange = onPmiChange,
-            label = { Text("Monthly PMI ($)") },
+            label = { Text(stringResource(R.string.field_monthly_pmi)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
         )
@@ -387,7 +396,7 @@ fun AddRefiScenarioDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { testTagsAsResourceId = true },
-        title = { Text("Add Refinance Quote") },
+        title = { Text(stringResource(R.string.dialog_add_refi_title)) },
         text = {
             AddRefiFieldsColumn(
                 lender = lender,
@@ -413,10 +422,10 @@ fun AddRefiScenarioDialog(
                 },
                 modifier = Modifier.testTag("button_confirm_add_refi"),
             ) {
-                Text("Add Quote")
+                Text(stringResource(R.string.action_add_quote_confirm))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -442,35 +451,35 @@ private fun AddRefiFieldsColumn(
         OutlinedTextField(
             value = lender,
             onValueChange = onLenderChange,
-            label = { Text("Lender / Product") },
+            label = { Text(stringResource(R.string.field_lender_product)) },
             singleLine = true,
             modifier = Modifier.testTag("input_refi_lender"),
         )
         OutlinedTextField(
             value = rateText,
             onValueChange = onRateChange,
-            label = { Text("New Rate (%)") },
+            label = { Text(stringResource(R.string.field_new_rate)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
         )
         OutlinedTextField(
             value = termYearsText,
             onValueChange = onTermYearsChange,
-            label = { Text("New Term (Years)") },
+            label = { Text(stringResource(R.string.field_new_term_years)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
         )
         OutlinedTextField(
             value = closingText,
             onValueChange = onClosingChange,
-            label = { Text("Closing Costs ($)") },
+            label = { Text(stringResource(R.string.field_closing_costs)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
         )
         OutlinedTextField(
             value = pointsText,
             onValueChange = onPointsChange,
-            label = { Text("Discount Points (%)") },
+            label = { Text(stringResource(R.string.field_discount_points)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
         )
@@ -480,7 +489,7 @@ private fun AddRefiFieldsColumn(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Roll closing costs into loan",
+                text = stringResource(R.string.field_roll_closing_costs),
                 modifier = Modifier.weight(1f),
             )
             Switch(checked = rollCosts, onCheckedChange = onRollCostsChange)
@@ -539,10 +548,9 @@ fun ProPaywallSheet(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("EquityTaper Pro", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.paywall_title), style = MaterialTheme.typography.headlineSmall)
             Text(
-                text = "Gemini 2.5 Flash Closing Disclosure parser, Multi-Lender Refi Matrix, " +
-                    "Branded PDF Dossier exports, and Multi-Device Cloud Sync.",
+                text = stringResource(R.string.paywall_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -561,7 +569,7 @@ fun ProPaywallSheet(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
             ) {
-                Text("Restore Google Play Purchases")
+                Text(stringResource(R.string.action_restore_purchases))
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -577,10 +585,10 @@ private fun ProPlanCard(
     onSelect: () -> Unit,
 ) {
     val isBestValue = plan == ProPlanId.YEARLY
-    val title = when (plan) {
-        ProPlanId.MONTHLY -> "Monthly Pro"
-        ProPlanId.YEARLY -> "Annual Pro (Best Value)"
-        ProPlanId.LIFETIME -> "Lifetime Unlock"
+    val titleRes = when (plan) {
+        ProPlanId.MONTHLY -> R.string.plan_monthly_title
+        ProPlanId.YEARLY -> R.string.plan_yearly_title
+        ProPlanId.LIFETIME -> R.string.plan_lifetime_title
     }
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -602,11 +610,11 @@ private fun ProPlanCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium)
                 Text(formattedPrice, style = MaterialTheme.typography.bodyMedium.merge(TabularTelemetryStyle))
             }
             Button(enabled = canPurchase, onClick = onSelect, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (isActive) "Active" else "Select")
+                Text(stringResource(if (isActive) R.string.plan_state_active else R.string.plan_state_select))
             }
         }
     }
@@ -642,7 +650,7 @@ fun SettingsAndSyncSheet(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Settings, Sync & Backup", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.settings_sheet_title), style = MaterialTheme.typography.headlineSmall)
             AppearanceSettingsBlock(prefs, onThemeChange, onDynamicColorChange)
             HorizontalDivider()
             CloudSyncSettingsBlock(auth, isPro, isSyncing, onSignInGoogle, onSignOut, onSyncNow)
@@ -662,7 +670,7 @@ private fun AppearanceSettingsBlock(
     onThemeChange: (ThemePreference) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
 ) {
-    Text("Appearance", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.settings_appearance), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ThemePreference.entries.forEach { mode ->
             FilterChip(
@@ -679,7 +687,7 @@ private fun AppearanceSettingsBlock(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Material You Dynamic Color",
+            text = stringResource(R.string.settings_dynamic_color),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
@@ -697,9 +705,9 @@ private fun CloudSyncSettingsBlock(
     onSignOut: () -> Unit,
     onSyncNow: () -> Unit,
 ) {
-    Text("Optional Cloud Sync (Tenant + Named Firestore)", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.settings_cloud_sync_title), style = MaterialTheme.typography.titleSmall)
     Text(
-        text = auth.statusNote ?: "Local offline mode active.",
+        text = auth.statusNote ?: stringResource(R.string.settings_local_offline_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -708,15 +716,18 @@ private fun CloudSyncSettingsBlock(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (auth.isSignedIn) {
-            OutlinedButton(onClick = onSignOut, modifier = Modifier.heightIn(min = 48.dp)) { Text("Sign Out") }
+            OutlinedButton(onClick = onSignOut, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_sign_out))
+            }
         } else {
             OutlinedButton(onClick = onSignInGoogle, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Google Sign-In")
+                Text(stringResource(R.string.action_google_sign_in))
             }
         }
         Button(onClick = onSyncNow, enabled = !isSyncing, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(Icons.Default.CloudSync, contentDescription = null)
-            Text(if (isPro) " Sync Cloud" else " Sync Cloud (Pro)")
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(stringResource(if (isPro) R.string.action_sync_cloud else R.string.action_sync_cloud_pro))
         }
     }
 }
@@ -727,10 +738,14 @@ private fun BackupSettingsBlock(
     onExportJsonBackup: () -> Unit,
     onImportJsonBackup: () -> Unit,
 ) {
-    Text("Local JSON Backup", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.settings_local_backup), style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onExportJsonBackup, modifier = Modifier.heightIn(min = 48.dp)) { Text("Export JSON") }
-        OutlinedButton(onClick = onImportJsonBackup, modifier = Modifier.heightIn(min = 48.dp)) { Text("Import JSON") }
+        OutlinedButton(onClick = onExportJsonBackup, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.action_export_json))
+        }
+        OutlinedButton(onClick = onImportJsonBackup, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.action_import_json))
+        }
     }
 }
 
@@ -745,9 +760,9 @@ private fun DebugProPreviewRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Debug / Test Pro Preview", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.settings_debug_pro_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                text = "Preview Pro tools locally when offline or before Play Console billing.",
+                text = stringResource(R.string.settings_debug_pro_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

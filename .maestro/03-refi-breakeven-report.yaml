@@ -47,12 +47,14 @@ appId: com.northfield.equitytaper
     id: "button_parse_disclosure"
 - swipe:
     start: "50%, 82%"
-    end: "50%, 55%"
+    end: "50%, 42%"
 - scrollUntilVisible:
-    element:
-      id: "button_apply_parsed_refi"
+    element: "Add Parsed Terms to Refi Matrix"
     direction: DOWN
     speed: 60
+    centerElement: true
     timeout: 15000
+- assertVisible:
+    id: "button_apply_parsed_refi"
 - assertVisible: "Add Parsed Terms to Refi Matrix"
 - takeScreenshot: "03-refi-breakeven-report"
