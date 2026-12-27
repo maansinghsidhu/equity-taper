@@ -25,6 +25,7 @@ import com.northfield.equitytaper.data.local.UserPreferencesRepository
 import com.northfield.equitytaper.ui.theme.EquityTaperTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -63,6 +64,7 @@ class EquityTaperUiTest {
     private fun buildViewModel(): EquityTaperViewModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = UserPreferencesRepository(context)
+        runBlocking { prefs.clearAll() }
         val db = Room.inMemoryDatabaseBuilder(context, EquityTaperDatabase::class.java)
             .allowMainThreadQueries()
             .build()

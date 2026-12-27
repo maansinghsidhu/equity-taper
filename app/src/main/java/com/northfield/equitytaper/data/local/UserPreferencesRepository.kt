@@ -116,4 +116,10 @@ class UserPreferencesRepository(
             }
         }
     }
+
+    suspend fun clearAll() {
+        withContext(Dispatchers.IO) {
+            context.equityTaperDataStore.edit { it.clear() }
+        }
+    }
 }
